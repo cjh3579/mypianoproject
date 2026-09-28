@@ -1,0 +1,6 @@
+export const siteLinks = [
+  { href: "/", label: "홈" },
+  { href: "/archive", label: "곡 아카이브" },
+  { href: "/practice", label: "연습 일지" },
+  { href: "/stats", label: "연습 통계" },
+];
