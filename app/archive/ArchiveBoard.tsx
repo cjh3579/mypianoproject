@@ -61,10 +61,10 @@ function ArchiveBoardInner() {
               <button
                 key={g}
                 onClick={() => setGenre(g)}
-                className={`rounded-full px-5 py-2 text-sm font-medium transition-colors ${
+                className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
                   genre === g
-                    ? "bg-forest text-cream shadow-md"
-                    : "bg-white text-forest ring-1 ring-forest/15 hover:bg-forest/5"
+                    ? "bg-forest text-white"
+                    : "border border-line text-ink/70 hover:border-ink/30"
                 }`}
               >
                 {g} <span className="ml-1 opacity-60">{count}</span>
@@ -74,7 +74,7 @@ function ArchiveBoardInner() {
         </div>
         <button
           onClick={() => setEditing("new")}
-          className="rounded-full bg-gold px-6 py-2.5 text-sm font-semibold text-forest shadow-md transition-transform hover:-translate-y-0.5"
+          className="rounded-lg bg-forest px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-forest-light"
         >
           + 새 곡 등록
         </button>
@@ -85,12 +85,12 @@ function ArchiveBoardInner() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="곡 제목이나 작곡가 검색"
-          className="flex-1 rounded-full bg-white px-5 py-2.5 text-sm ring-1 ring-forest/15 outline-none focus:ring-2 focus:ring-forest"
+          className="flex-1 rounded-lg border border-line bg-white px-4 py-2.5 text-sm outline-none focus:border-forest focus:ring-2 focus:ring-forest/15"
         />
         <select
           value={level}
           onChange={(e) => setLevel(e.target.value as typeof level)}
-          className="rounded-full bg-white px-5 py-2.5 text-sm ring-1 ring-forest/15 outline-none focus:ring-2 focus:ring-forest"
+          className="rounded-lg border border-line bg-white px-4 py-2.5 text-sm outline-none focus:border-forest focus:ring-2 focus:ring-forest/15"
         >
           <option value="전체">모든 난이도</option>
           {levels.map((l) => (
@@ -112,7 +112,7 @@ function ArchiveBoardInner() {
       )}
 
       {visible.length === 0 ? (
-        <div className="mt-10 rounded-3xl border-2 border-dashed border-forest/15 p-16 text-center text-ink/50">
+        <div className="mt-10 rounded-2xl border border-dashed border-line p-16 text-center text-ink/50">
           조건에 맞는 곡이 없어요. 새 곡을 등록해 보세요!
         </div>
       ) : (
@@ -128,47 +128,46 @@ function ArchiveBoardInner() {
 
 function SongCard({ song, onEdit }: { song: Song; onEdit: () => void }) {
   return (
-    <article className="flex flex-col overflow-hidden rounded-3xl bg-white shadow-lg shadow-forest/5 ring-1 ring-forest/10 transition-shadow hover:shadow-xl">
-      <div className="relative bg-forest px-6 pt-5 pb-6 text-cream">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_90%_0%,rgba(201,164,92,0.35),transparent_60%)]" />
-        <div className="relative flex items-center justify-between">
-          <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium ring-1 ring-white/20">
+    <article className="flex flex-col overflow-hidden rounded-2xl border border-line bg-white transition-colors hover:border-ink/25">
+      <div className="px-6 pt-6">
+        <div className="flex items-center justify-between">
+          <span className="rounded-full bg-mist px-3 py-1 text-xs font-medium text-ink/70">
             {song.genre}
           </span>
           <span className={`rounded-full px-3 py-1 text-xs font-semibold ${levelStyle[song.level]}`}>
             {song.level}
           </span>
         </div>
-        <h3 className="relative mt-4 font-display text-2xl font-bold">{song.title}</h3>
-        <p className="relative mt-1 text-sm text-cream/60">
+        <h3 className="mt-4 font-display text-2xl font-bold text-ink">{song.title}</h3>
+        <p className="mt-1 text-sm text-ink/50">
           {song.composer || "작곡가 미입력"}
         </p>
       </div>
 
-      <div className="flex flex-1 flex-col gap-4 p-6">
+      <div className="flex flex-1 flex-col gap-4 px-6 pt-5 pb-6">
         {song.features && (
           <div>
-            <p className="text-xs font-semibold tracking-wider text-forest/60">주요 특징</p>
+            <p className="text-xs font-semibold text-ink/40">주요 특징</p>
             <p className="mt-1 text-sm leading-6 text-ink/80">{song.features}</p>
           </div>
         )}
         {song.tips && (
-          <div className="rounded-2xl bg-gold/10 p-4">
-            <p className="text-xs font-semibold tracking-wider text-[#8a6a2c]">💡 연주 팁</p>
+          <div className="rounded-xl bg-mist p-4">
+            <p className="text-xs font-semibold text-forest-light">💡 연주 팁</p>
             <p className="mt-1 text-sm leading-6 text-ink/80">{song.tips}</p>
           </div>
         )}
 
         <div className="mt-auto">
-          <p className="mb-2 text-xs font-semibold tracking-wider text-forest/60">진행 상태</p>
-          <div className="grid grid-cols-3 gap-1 rounded-full bg-cream p-1">
+          <p className="mb-2 text-xs font-semibold text-ink/40">진행 상태</p>
+          <div className="grid grid-cols-3 gap-1 rounded-lg bg-mist p-1">
             {statuses.map((st) => (
               <button
                 key={st}
                 onClick={() => actions.updateSong(song.id, { status: st })}
-                className={`rounded-full px-2 py-1.5 text-xs font-medium transition-colors ${
+                className={`rounded-md px-2 py-1.5 text-xs font-medium transition-colors ${
                   song.status === st
-                    ? `${statusStyle[st].chip} shadow-sm ring-1`
+                    ? `${statusStyle[st].chip} ring-1`
                     : "text-ink/50 hover:text-ink"
                 }`}
               >
@@ -179,12 +178,12 @@ function SongCard({ song, onEdit }: { song: Song; onEdit: () => void }) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between border-t border-forest/10 px-6 py-4 text-sm">
+      <div className="flex items-center justify-between border-t border-line px-6 py-4 text-sm">
         <a
           href={sheetLink(song)}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-semibold text-forest hover:text-gold"
+          className="font-semibold text-forest hover:underline"
         >
           🎼 {song.sheetUrl ? "추천 악보" : "악보 찾기"} →
         </a>
@@ -221,7 +220,7 @@ function SongForm({
     setDraft((d) => ({ ...d, [k]: v }));
 
   const input =
-    "w-full rounded-xl bg-cream/60 px-4 py-2.5 text-sm ring-1 ring-forest/15 outline-none focus:ring-2 focus:ring-forest";
+    "w-full rounded-lg border border-line bg-white px-4 py-2.5 text-sm outline-none focus:border-forest focus:ring-2 focus:ring-forest/15";
 
   return (
     <div
@@ -234,9 +233,9 @@ function SongForm({
           e.preventDefault();
           onSave({ ...draft, title: draft.title.trim(), composer: draft.composer.trim() });
         }}
-        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-8 shadow-2xl"
+        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-8 shadow-xl"
       >
-        <h2 className="font-display text-2xl font-bold text-forest">
+        <h2 className="text-xl font-bold text-ink">
           {initial.title ? "곡 정보 수정" : "새 곡 등록"}
         </h2>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -267,10 +266,10 @@ function SongForm({
           </Field>
         </div>
         <div className="mt-8 flex justify-end gap-3">
-          <button type="button" onClick={onCancel} className="rounded-full px-6 py-2.5 text-sm font-medium text-ink/60 hover:bg-cream">
+          <button type="button" onClick={onCancel} className="rounded-lg px-5 py-2.5 text-sm font-medium text-ink/60 hover:bg-mist">
             취소
           </button>
-          <button type="submit" className="rounded-full bg-forest px-6 py-2.5 text-sm font-semibold text-cream hover:bg-forest-light">
+          <button type="submit" className="rounded-lg bg-forest px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-light">
             저장
           </button>
         </div>
@@ -290,7 +289,7 @@ function Field({
 }) {
   return (
     <label className={`block ${className}`}>
-      <span className="mb-1.5 block text-xs font-semibold text-forest/70">{label}</span>
+      <span className="mb-1.5 block text-xs font-semibold text-ink/60">{label}</span>
       {children}
     </label>
   );

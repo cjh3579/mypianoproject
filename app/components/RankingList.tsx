@@ -23,10 +23,10 @@ export default function RankingList() {
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`rounded-full px-5 py-2 text-sm font-medium transition-colors ${
+            className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
               filter === f
-                ? "bg-forest text-cream shadow-md"
-                : "bg-white text-forest ring-1 ring-forest/15 hover:bg-forest/5"
+                ? "bg-forest text-white"
+                : "border border-line text-ink/70 hover:border-ink/30"
             }`}
           >
             {f}
@@ -34,18 +34,18 @@ export default function RankingList() {
         ))}
       </div>
 
-      <ol className="divide-y divide-forest/10 overflow-hidden rounded-3xl bg-white shadow-xl shadow-forest/5 ring-1 ring-forest/10">
+      <ol className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
         {visible.map((piece) => (
           <li
             key={piece.rank}
-            className="group grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-3 p-5 transition-colors hover:bg-cream/60 md:grid-cols-[auto_1fr_auto_auto] md:p-6"
+            className="group grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-3 p-5 transition-colors hover:bg-mist md:grid-cols-[auto_1fr_auto_auto] md:p-6"
           >
-            <span className="font-display text-4xl font-bold text-forest/25 transition-colors group-hover:text-gold md:w-14 md:text-5xl">
+            <span className="font-display text-3xl font-bold text-ink/20 transition-colors group-hover:text-forest md:w-12 md:text-4xl">
               {String(piece.rank).padStart(2, "0")}
             </span>
 
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-forest/60">
+              <p className="text-xs font-medium text-ink/50">
                 {piece.composer} · {piece.year}
               </p>
               <h3 className="mt-1 font-display text-xl font-bold text-ink md:text-2xl">
@@ -70,7 +70,7 @@ export default function RankingList() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`${piece.title} 듣기`}
-              className="col-span-2 inline-flex items-center justify-center gap-2 rounded-full border border-forest/20 px-4 py-2 text-sm font-medium text-forest transition-all hover:border-forest hover:bg-forest hover:text-cream md:col-span-1"
+              className="col-span-2 inline-flex items-center justify-center gap-2 rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-forest hover:text-forest md:col-span-1"
             >
               <PlayIcon />
               듣기

@@ -48,7 +48,7 @@ export default function Home() {
     <main className="flex-1">
       <Hero />
 
-      <section className="px-6 py-24 md:px-10">
+      <section className="px-6 py-20 md:px-10">
         <div className="mx-auto max-w-6xl">
           <SectionHeading
             eyebrow="Features"
@@ -60,23 +60,23 @@ export default function Home() {
               <Link
                 key={f.href}
                 href={f.href}
-                className="group flex flex-col rounded-3xl bg-white p-8 shadow-lg shadow-forest/5 ring-1 ring-forest/10 transition-all hover:-translate-y-1 hover:shadow-xl"
+                className="group flex flex-col rounded-2xl border border-line bg-white p-7 transition-colors hover:border-forest/40"
               >
-                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-forest text-2xl text-gold transition-colors group-hover:bg-gold group-hover:text-forest">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-mist text-xl text-forest">
                   {f.icon}
                 </span>
-                <h3 className="mt-6 font-display text-2xl font-bold text-forest">
+                <h3 className="mt-5 text-xl font-bold text-ink">
                   {f.title}
                 </h3>
                 <ul className="mt-4 flex-1 space-y-2 text-sm leading-6 text-ink/70">
                   {f.points.map((p) => (
                     <li key={p} className="flex gap-2">
-                      <span className="text-gold">✓</span>
+                      <span className="text-forest-light">✓</span>
                       {p}
                     </li>
                   ))}
                 </ul>
-                <span className="mt-6 text-sm font-semibold text-forest">
+                <span className="mt-6 text-sm font-semibold text-forest transition-transform group-hover:translate-x-1">
                   바로 가기 →
                 </span>
               </Link>
@@ -85,41 +85,40 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="featured" className="scroll-mt-20 px-6 py-24 md:px-10">
+      <section id="featured" className="scroll-mt-20 border-t border-line px-6 py-20 md:px-10">
         <div className="mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-2">
-          <div className="relative aspect-square overflow-hidden rounded-[2.5rem] bg-forest shadow-2xl">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(201,164,92,0.45),transparent_60%)]" />
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-cream">
-              <span className="font-display text-[9rem] leading-none font-bold text-gold/90 md:text-[12rem]">
+          <div className="relative aspect-square overflow-hidden rounded-2xl border border-line bg-mist">
+            <div className="absolute inset-0 flex flex-col items-center justify-center pb-20 text-center">
+              <span className="font-display text-[8rem] leading-none font-bold text-forest md:text-[10rem]">
                 01
               </span>
-              <span className="mt-2 text-sm uppercase tracking-[0.4em] text-cream/70">
+              <span className="mt-2 text-xs uppercase tracking-[0.3em] text-ink/50">
                 This Week&apos;s Pick
               </span>
             </div>
-            <div className="absolute inset-x-0 bottom-0 h-24">
+            <div className="absolute inset-x-0 bottom-0 h-24 border-t border-line">
               <PianoKeys count={10} />
             </div>
           </div>
 
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-gold">
+            <p className="text-sm font-semibold text-forest-light">
               이번 주 추천곡
             </p>
-            <h2 className="mt-4 font-display text-4xl font-bold text-forest md:text-5xl">
+            <h2 className="mt-3 font-display text-4xl font-bold text-ink md:text-5xl">
               {featured.title}
             </h2>
             <p className="mt-2 text-lg text-ink/60">
               {featured.koreanTitle} — {featured.composer}
             </p>
-            <p className="mt-6 leading-8 text-ink/80">
+            <p className="mt-6 leading-8 text-ink/70">
               피아노를 배우는 사람이라면 한 번쯤 쳐봤을 바로 그 곡. 베토벤이
               남긴 이 짧은 바가텔은 200년이 넘는 시간 동안 전 세계 사람들의 귀에
               가장 익숙한 피아노 선율로 자리 잡았습니다. 단순한 듯하지만 섬세한
               감정 표현이 담겨 있어 입문자부터 전문 연주자까지 모두가 사랑하는
               곡입니다.
             </p>
-            <dl className="mt-8 grid grid-cols-3 gap-4 border-y border-forest/10 py-6">
+            <dl className="mt-8 grid grid-cols-3 gap-4 border-y border-line py-6">
               <Meta label="작곡 연도" value={featured.year} />
               <Meta label="연주 시간" value={featured.duration} />
               <Meta label="난이도" value={featured.difficulty} />
@@ -128,7 +127,7 @@ export default function Home() {
               href={listenUrl(featured)}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-8 inline-flex items-center gap-2 rounded-full bg-forest px-7 py-3.5 font-medium text-cream shadow-lg shadow-forest/20 transition-transform hover:-translate-y-0.5"
+              className="mt-8 inline-flex items-center gap-2 rounded-lg bg-forest px-6 py-3 font-medium text-white transition-colors hover:bg-forest-light"
             >
               지금 들어보기 →
             </a>
@@ -138,7 +137,7 @@ export default function Home() {
 
       <section
         id="ranking"
-        className="scroll-mt-20 bg-white/50 px-6 py-24 md:px-10"
+        className="scroll-mt-20 border-t border-line px-6 py-20 md:px-10"
       >
         <div className="mx-auto max-w-6xl">
           <SectionHeading
@@ -150,7 +149,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="composers" className="scroll-mt-20 px-6 py-24 md:px-10">
+      <section id="composers" className="scroll-mt-20 border-t border-line px-6 py-20 md:px-10">
         <div className="mx-auto max-w-6xl">
           <SectionHeading
             eyebrow="Composers"
@@ -161,12 +160,12 @@ export default function Home() {
             {composers.map((c) => (
               <article
                 key={c.name}
-                className="group rounded-3xl bg-white p-7 shadow-lg shadow-forest/5 ring-1 ring-forest/10 transition-all hover:-translate-y-1 hover:shadow-xl"
+                className="rounded-2xl border border-line bg-white p-6"
               >
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-forest font-display text-2xl font-bold text-gold transition-colors group-hover:bg-gold group-hover:text-forest">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-mist font-display text-xl font-bold text-forest">
                   {c.name.split(" ").at(-1)?.[0]}
                 </div>
-                <h3 className="mt-5 font-display text-xl font-bold text-forest">
+                <h3 className="mt-5 font-display text-lg font-bold text-ink">
                   {c.name}
                 </h3>
                 <p className="mt-1 text-xs font-medium tracking-wide text-ink/50">
@@ -184,50 +183,47 @@ export default function Home() {
 
 function Hero() {
   return (
-    <section className="relative overflow-hidden bg-forest text-cream">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(201,164,92,0.25),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(31,77,60,0.9),transparent_60%)]" />
-      <div className="relative mx-auto max-w-6xl px-6 pt-24 pb-40 md:px-10 md:pt-32 md:pb-48">
-        <p className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-4 py-1.5 text-xs font-medium tracking-[0.2em] text-gold uppercase">
-          <span className="h-1.5 w-1.5 rounded-full bg-gold" />
-          Classical &amp; Modern Piano
+    <section className="relative overflow-hidden">
+      <div className="relative mx-auto max-w-6xl px-6 pt-20 pb-40 md:px-10 md:pt-28 md:pb-44">
+        <p className="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1 text-xs font-medium text-ink/60">
+          <span className="h-1.5 w-1.5 rounded-full bg-forest-light" />
+          Classical · OST · New Age
         </p>
-        <h1 className="mt-8 font-display text-6xl leading-none font-bold md:text-8xl">
+        <h1 className="mt-6 font-display text-6xl leading-none font-bold text-forest md:text-8xl">
           Pianote
         </h1>
-        <p className="mt-4 text-2xl font-bold text-gold md:text-3xl">
+        <p className="mt-4 text-2xl font-bold tracking-tight text-ink md:text-3xl">
           나만의 피아노 연습 노트
         </p>
-        <p className="mt-6 max-w-xl text-lg leading-8 text-cream/70">
+        <p className="mt-4 max-w-xl text-lg leading-8 text-ink/60">
           좋아하는 곡을 장르별로 모으고, 매일의 연습을 기록하세요. 명곡 추천부터
           연습 통계까지 한곳에서.
         </p>
-        <div className="mt-10 flex flex-wrap gap-4">
+        <div className="mt-8 flex flex-wrap gap-3">
           <Link
             href="/archive"
-            className="rounded-full bg-gold px-7 py-3.5 font-semibold text-forest shadow-lg shadow-black/20 transition-transform hover:-translate-y-0.5"
+            className="rounded-lg bg-forest px-6 py-3 font-medium text-white transition-colors hover:bg-forest-light"
           >
             내 곡 아카이브
           </Link>
           <Link
             href="/practice"
-            className="rounded-full border border-cream/30 px-7 py-3.5 font-medium text-cream transition-colors hover:bg-cream/10"
+            className="rounded-lg border border-line px-6 py-3 font-medium text-ink transition-colors hover:border-ink/30"
           >
             연습 시작하기
           </Link>
         </div>
-        <dl className="mt-16 flex flex-wrap gap-x-12 gap-y-6">
+        <dl className="mt-14 flex flex-wrap gap-x-12 gap-y-6">
           {stats.map((s) => (
             <div key={s.label}>
               <dt className="sr-only">{s.label}</dt>
-              <dd className="font-display text-4xl font-bold text-cream">
-                {s.value}
-              </dd>
-              <dd className="mt-1 text-sm text-cream/60">{s.label}</dd>
+              <dd className="text-3xl font-bold text-ink">{s.value}</dd>
+              <dd className="mt-1 text-sm text-ink/50">{s.label}</dd>
             </div>
           ))}
         </dl>
       </div>
-      <div className="absolute inset-x-0 bottom-0 h-28 md:h-32">
+      <div className="absolute inset-x-0 bottom-0 h-24 border-y border-line md:h-28">
         <PianoKeys count={28} />
       </div>
     </section>
@@ -243,10 +239,10 @@ function PianoKeys({ count }: { count: number }) {
       {Array.from({ length: count }, (_, i) => (
         <div
           key={i}
-          className="relative flex-1 rounded-b-md border-x border-[#d9d3c5] bg-[#fdfbf6]"
+          className="relative flex-1 border-r border-line bg-white last:border-r-0"
         >
           {hasBlackKey[i % 7] && i < count - 1 && (
-            <div className="absolute top-0 -right-[30%] z-10 h-[60%] w-[60%] rounded-b-md bg-gradient-to-b from-[#0d1f18] to-[#1b2420] shadow-md" />
+            <div className="absolute top-0 -right-[30%] z-10 h-[60%] w-[60%] rounded-b-md bg-ink" />
           )}
         </div>
       ))}
@@ -264,14 +260,14 @@ function SectionHeading({
   description: string;
 }) {
   return (
-    <div className="mb-12 max-w-2xl">
-      <p className="text-sm font-semibold uppercase tracking-[0.3em] text-gold">
+    <div className="mb-10 max-w-2xl">
+      <p className="text-sm font-semibold text-forest-light">
         {eyebrow}
       </p>
-      <h2 className="mt-3 font-display text-4xl font-bold text-forest md:text-5xl">
+      <h2 className="mt-2 text-3xl font-bold tracking-tight text-ink md:text-4xl">
         {title}
       </h2>
-      <p className="mt-4 text-lg text-ink/60">{description}</p>
+      <p className="mt-3 text-ink/60">{description}</p>
     </div>
   );
 }
@@ -280,7 +276,7 @@ function Meta({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-xs text-ink/50">{label}</dt>
-      <dd className="mt-1 font-display text-xl font-bold text-forest">
+      <dd className="mt-1 text-lg font-bold text-ink">
         {value}
       </dd>
     </div>

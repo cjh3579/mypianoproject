@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f7f3ea;
+  --background: #ffffff;
   --foreground: #1b2420;
 }
 
@@ -10,9 +10,10 @@
   --color-foreground: var(--foreground);
   --color-forest: #14352a;
   --color-forest-light: #1f4d3c;
-  --color-cream: #f7f3ea;
   --color-gold: #c9a45c;
   --color-ink: #1b2420;
+  --color-line: #e7e9e8;
+  --color-mist: #f5f7f6;
   --font-sans: var(--font-noto-sans-kr);
   --font-display: var(--font-playfair);
 }
@@ -25,4 +26,3 @@ body {
   background: var(--background);
   color: var(--foreground);
 }
-

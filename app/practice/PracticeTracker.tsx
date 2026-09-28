@@ -16,9 +16,9 @@ import {
 import LoadingPanel from "../components/LoadingPanel";
 
 const card =
-  "rounded-3xl bg-white p-6 shadow-lg shadow-forest/5 ring-1 ring-forest/10 md:p-8";
+  "rounded-2xl border border-line bg-white p-6 md:p-7";
 const input =
-  "w-full rounded-xl bg-cream/60 px-4 py-2.5 text-sm ring-1 ring-forest/15 outline-none focus:ring-2 focus:ring-forest";
+  "w-full rounded-lg border border-line bg-white px-4 py-2.5 text-sm outline-none focus:border-forest focus:ring-2 focus:ring-forest/15";
 
 export default function PracticeTracker() {
   if (!useHydrated()) return <LoadingPanel />;
@@ -33,7 +33,7 @@ function PracticeTrackerInner() {
 
   if (songs.length === 0) {
     return (
-      <div className="rounded-3xl border-2 border-dashed border-forest/15 p-16 text-center text-ink/60">
+      <div className="rounded-2xl border border-dashed border-line p-16 text-center text-ink/60">
         먼저{" "}
         <Link href="/archive" className="font-semibold text-forest underline">
           곡 아카이브
@@ -48,7 +48,7 @@ function PracticeTrackerInner() {
       <div className="space-y-8">
         <div className={card}>
           <label className="block">
-            <span className="mb-1.5 block text-xs font-semibold text-forest/70">
+            <span className="mb-1.5 block text-xs font-semibold text-ink/60">
               연습할 곡
             </span>
             <select
@@ -81,7 +81,7 @@ function PracticeTrackerInner() {
 function StatusPicker({ song }: { song: Song }) {
   return (
     <div className="mt-5">
-      <p className="mb-2 text-xs font-semibold text-forest/70">진행 상태</p>
+      <p className="mb-2 text-xs font-semibold text-ink/60">진행 상태</p>
       <div className="grid grid-cols-3 gap-2">
         {statuses.map((st, i) => {
           const active = song.status === st;
@@ -89,10 +89,10 @@ function StatusPicker({ song }: { song: Song }) {
             <button
               key={st}
               onClick={() => actions.updateSong(song.id, { status: st })}
-              className={`rounded-2xl px-2.5 py-3 text-left sm:px-3 text-sm transition-all ${
+              className={`rounded-xl px-2.5 py-3 text-left sm:px-3 text-sm transition-all ${
                 active
                   ? `${statusStyle[st].chip} ring-2`
-                  : "bg-cream/60 text-ink/50 ring-1 ring-forest/10 hover:text-ink"
+                  : "border border-line text-ink/50 hover:text-ink"
               }`}
             >
               <span className="block text-xs opacity-70">STEP {i + 1}</span>
@@ -152,39 +152,38 @@ function Timer({ song }: { song?: Song }) {
   };
 
   return (
-    <div className="relative overflow-hidden rounded-3xl bg-forest p-6 text-cream shadow-2xl md:p-8">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_85%_0%,rgba(201,164,92,0.35),transparent_55%)]" />
-      <div className="relative">
+    <div className="rounded-2xl border border-line bg-white p-6 md:p-7">
+      <div>
         <div className="flex items-center justify-between">
-          <p className="text-sm font-semibold uppercase tracking-[0.3em] text-gold">
+          <p className="text-sm font-semibold text-forest-light">
             Practice Timer
           </p>
           {running && (
-            <span className="flex items-center gap-2 text-xs text-cream/70">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-rose-400" />
+            <span className="flex items-center gap-2 text-xs text-ink/60">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-rose-500" />
               연습 중
             </span>
           )}
         </div>
-        <p className="mt-2 truncate text-cream/70">{song?.title}</p>
-        <p className="mt-4 text-center font-mono text-6xl font-bold tabular-nums tracking-tight md:text-7xl">
+        <p className="mt-1 truncate text-ink/60">{song?.title}</p>
+        <p className="mt-6 text-center font-mono text-6xl font-bold tabular-nums tracking-tight text-ink md:text-7xl">
           {hh}:{mm}:{ss}
         </p>
 
         <div className="mt-8 flex justify-center gap-3">
           {running ? (
-            <button onClick={pause} className="rounded-full bg-cream px-8 py-3 font-semibold text-forest hover:bg-white">
+            <button onClick={pause} className="rounded-lg border border-forest px-7 py-3 font-semibold text-forest hover:bg-mist">
               ❚❚ 일시정지
             </button>
           ) : (
-            <button onClick={start} className="rounded-full bg-gold px-8 py-3 font-semibold text-forest hover:bg-cream">
+            <button onClick={start} className="rounded-lg bg-forest px-7 py-3 font-semibold text-white hover:bg-forest-light">
               ▶ {elapsed ? "이어서" : "시작"}
             </button>
           )}
           <button
             onClick={reset}
             disabled={!elapsed}
-            className="rounded-full border border-cream/30 px-6 py-3 font-medium hover:bg-cream/10 disabled:opacity-40"
+            className="rounded-lg border border-line px-6 py-3 font-medium text-ink/70 hover:border-ink/30 disabled:opacity-40"
           >
             초기화
           </button>
@@ -196,9 +195,9 @@ function Timer({ song }: { song?: Song }) {
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
               placeholder="오늘 연습 메모 (선택)"
-              className="flex-1 rounded-full bg-white/10 px-5 py-3 text-sm text-cream placeholder:text-cream/50 ring-1 ring-white/20 outline-none focus:ring-gold"
+              className="flex-1 rounded-lg border border-line px-4 py-3 text-sm outline-none focus:border-forest focus:ring-2 focus:ring-forest/15"
             />
-            <button onClick={save} className="rounded-full bg-gold px-6 py-3 text-sm font-semibold text-forest hover:bg-cream">
+            <button onClick={save} className="rounded-lg bg-forest px-5 py-3 text-sm font-semibold text-white hover:bg-forest-light">
               일지에 저장 ({Math.max(1, Math.round(elapsed / 60000))}분)
             </button>
           </div>
@@ -224,7 +223,7 @@ function ManualEntry({ songId }: { songId: string }) {
         setMemo("");
       }}
     >
-      <h2 className="font-display text-xl font-bold text-forest">직접 기록하기</h2>
+      <h2 className="text-lg font-bold text-ink">직접 기록하기</h2>
       <p className="mt-1 text-sm text-ink/50">타이머 없이 연습했다면 시간을 직접 입력하세요.</p>
       <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_7rem]">
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={input} required />
@@ -247,7 +246,7 @@ function ManualEntry({ songId }: { songId: string }) {
           className={`${input} sm:col-span-2`}
         />
       </div>
-      <button type="submit" className="mt-4 w-full rounded-full bg-forest py-3 text-sm font-semibold text-cream hover:bg-forest-light">
+      <button type="submit" className="mt-4 w-full rounded-lg bg-forest py-3 text-sm font-semibold text-white hover:bg-forest-light">
         기록 추가
       </button>
     </form>
@@ -262,13 +261,13 @@ function TodayLog({ songs, sessions }: { songs: Song[]; sessions: Session[] }) {
     <div className={card}>
       <div className="flex items-end justify-between">
         <div>
-          <p className="text-xs font-semibold text-forest/70">오늘 총 연습 시간</p>
-          <p className="mt-1 text-5xl font-bold text-forest">{formatMinutes(total)}</p>
+          <p className="text-xs font-semibold text-ink/60">오늘 총 연습 시간</p>
+          <p className="mt-1 text-5xl font-bold text-ink">{formatMinutes(total)}</p>
         </div>
         <p className="text-sm text-ink/50">{today.length}개 기록</p>
       </div>
       {today.length === 0 ? (
-        <p className="mt-6 rounded-2xl bg-cream/60 p-6 text-center text-sm text-ink/50">
+        <p className="mt-6 rounded-xl bg-mist p-6 text-center text-sm text-ink/50">
           아직 오늘의 연습 기록이 없어요. 타이머를 시작해 보세요!
         </p>
       ) : (
@@ -290,8 +289,8 @@ function RecentLog({ songs, sessions }: { songs: Song[]; sessions: Session[] }) 
   return (
     <div className={card}>
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-xl font-bold text-forest">지난 연습 기록</h2>
-        <Link href="/stats" className="text-sm font-semibold text-forest hover:text-gold">
+        <h2 className="text-lg font-bold text-ink">지난 연습 기록</h2>
+        <Link href="/stats" className="text-sm font-semibold text-forest hover:underline">
           통계 보기 →
         </Link>
       </div>
@@ -316,7 +315,7 @@ function RecentLog({ songs, sessions }: { songs: Song[]; sessions: Session[] }) 
 
 function SessionList({ songs, sessions }: { songs: Song[]; sessions: Session[] }) {
   return (
-    <ul className="mt-3 divide-y divide-forest/10">
+    <ul className="mt-3 divide-y divide-line">
       {sessions.map((s) => {
         const song = songs.find((x) => x.id === s.songId);
         return (

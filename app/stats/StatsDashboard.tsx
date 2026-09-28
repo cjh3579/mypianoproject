@@ -21,7 +21,7 @@ const SERIES = "#1f7a55";
 const ACCENT = "#d08a00";
 
 const card =
-  "rounded-3xl bg-white p-6 shadow-lg shadow-forest/5 ring-1 ring-forest/10 md:p-8";
+  "rounded-2xl border border-line bg-white p-6 md:p-7";
 
 export default function StatsDashboard() {
   if (!useHydrated()) return <LoadingPanel />;
@@ -33,21 +33,21 @@ function StatsDashboardInner() {
 
   if (sessions.length === 0) {
     return (
-      <div className="rounded-3xl border-2 border-dashed border-forest/15 p-16 text-center">
-        <p className="text-lg font-semibold text-forest">아직 연습 기록이 없어요</p>
+      <div className="rounded-2xl border border-dashed border-line p-16 text-center">
+        <p className="text-lg font-semibold text-ink">아직 연습 기록이 없어요</p>
         <p className="mt-2 text-sm text-ink/50">
           연습 일지에 기록을 남기면 이곳에 통계가 나타납니다.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             href="/practice"
-            className="rounded-full bg-forest px-6 py-2.5 text-sm font-semibold text-cream"
+            className="rounded-lg bg-forest px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-light"
           >
             연습 기록하러 가기
           </Link>
           <button
             onClick={actions.loadSampleSessions}
-            className="rounded-full px-6 py-2.5 text-sm font-medium text-forest ring-1 ring-forest/20 hover:bg-forest/5"
+            className="rounded-lg border border-line px-5 py-2.5 text-sm font-medium text-ink hover:border-ink/30"
           >
             샘플 데이터로 미리보기
           </button>
@@ -101,14 +101,14 @@ function StatsDashboardInner() {
   return (
     <div className="space-y-8">
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
-        <div className="rounded-3xl bg-forest p-6 text-cream shadow-xl md:p-8">
-          <p className="text-sm text-cream/70">최근 7일 연습 시간</p>
-          <p className="mt-2 text-5xl font-bold tracking-tight whitespace-nowrap lg:text-[2.75rem] xl:text-5xl">
+        <div className="rounded-2xl border border-line bg-mist p-6 md:p-7">
+          <p className="text-sm text-ink/60">최근 7일 연습 시간</p>
+          <p className="mt-2 text-5xl font-bold tracking-tight whitespace-nowrap text-ink lg:text-[2.75rem] xl:text-5xl">
             {formatMinutes(weekTotal)}
           </p>
-          <p className="mt-3 text-sm text-cream/70">
+          <p className="mt-3 text-sm text-ink/60">
             지난 7일 대비{" "}
-            <span className={delta >= 0 ? "text-emerald-300" : "text-rose-300"}>
+            <span className={delta >= 0 ? "font-semibold text-emerald-700" : "font-semibold text-rose-700"}>
               {delta >= 0 ? "▲" : "▼"} {formatMinutes(Math.abs(delta))}
             </span>
           </p>
@@ -145,7 +145,7 @@ function StatsDashboardInner() {
                 <th className="py-1 text-right font-medium">연습 시간</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-forest/10">
+            <tbody className="divide-y divide-line">
               {days.map((d) => (
                 <tr key={d.key}>
                   <td className="py-1.5 text-ink/70">
@@ -180,7 +180,7 @@ function StatsDashboardInner() {
           {statuses.map((st) => {
             const list = songs.filter((s) => s.status === st);
             return (
-              <div key={st} className="rounded-2xl bg-cream/60 p-5 ring-1 ring-forest/10">
+              <div key={st} className="rounded-xl border border-line p-5">
                 <p className="flex items-center gap-2 text-sm font-medium text-ink/70">
                   <span className={`h-2.5 w-2.5 rounded-full ${statusStyle[st].dot}`} />
                   {statusStyle[st].icon} {st}
@@ -242,7 +242,7 @@ function DailyChart({
           {ticks.map((t) => (
             <div
               key={t}
-              className="absolute inset-x-0 h-px bg-forest/10"
+              className="absolute inset-x-0 h-px bg-line"
               style={{ top: H - (t / max) * H }}
             />
           ))}
@@ -256,7 +256,7 @@ function DailyChart({
                   onMouseEnter={() => setHover(i)}
                   onMouseLeave={() => setHover(null)}
                 >
-                  {hover === i && <div className="absolute inset-y-0 inset-x-0.5 rounded-md bg-forest/5" />}
+                  {hover === i && <div className="absolute inset-y-0 inset-x-0.5 rounded-md bg-mist" />}
                   <div
                     className="relative w-full max-w-6 rounded-t-[4px] transition-opacity"
                     style={{
