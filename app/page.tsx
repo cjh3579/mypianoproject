@@ -38,36 +38,38 @@ const pieces = [
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-blue-600 px-6 py-10 text-white md:px-10">
+    <main className="min-h-screen bg-gradient-to-br from-emerald-500 via-green-600 to-lime-600 px-6 py-10 text-white md:px-10">
       <div className="mx-auto max-w-5xl">
         <header className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="mb-2 text-sm font-medium uppercase tracking-[0.25em] text-blue-100">
+            <p className="mb-2 text-sm font-medium uppercase tracking-[0.25em] text-emerald-100">
               Piano Top 5
             </p>
             <h1 className="text-4xl font-bold tracking-tight md:text-5xl">
               Famous Piano Pieces
             </h1>
           </div>
-          <div className="rounded-full border border-white/25 bg-white/10 px-4 py-2 text-sm text-blue-50 backdrop-blur-sm">
+          <div className="rounded-full border border-white/25 bg-white/10 px-4 py-2 text-sm text-emerald-50 backdrop-blur-sm">
             가장 사랑받는 피아노 명곡 순위
           </div>
         </header>
 
         <section className="rounded-[32px] border border-white/15 bg-white/10 p-4 shadow-2xl backdrop-blur-md md:p-6">
           <div className="space-y-4">
-            {pieces.map((piece) => (
+            {pieces.map((piece, index) => (
               <article
                 key={piece.rank}
-                className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-sky-50/95 p-5 text-slate-900 shadow-md transition-transform duration-200 hover:-translate-y-0.5 md:flex-row md:items-center md:justify-between"
+                className={`flex flex-col gap-4 rounded-2xl border border-white/10 p-5 text-slate-900 shadow-md transition-transform duration-200 hover:-translate-y-0.5 md:flex-row md:items-center md:justify-between ${
+                  index % 2 === 0 ? "bg-emerald-50/95" : "bg-lime-50/95"
+                }`}
               >
                 <div className="flex items-center gap-4">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-xl font-bold text-white shadow-md">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-green-700 text-xl font-bold text-white shadow-md">
                     {piece.rank}
                   </div>
 
                   <div>
-                    <p className="text-sm font-semibold uppercase tracking-[0.2em] text-blue-700">
+                    <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-700">
                       {piece.composer}
                     </p>
                     <h2 className="mt-1 text-2xl font-bold">{piece.title}</h2>
@@ -75,7 +77,7 @@ export default function Home() {
                 </div>
 
                 <div className="flex flex-col items-start gap-2 md:items-end">
-                  <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">
+                  <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
                     {piece.year}
                   </span>
                   <p className="max-w-xl text-sm leading-6 text-slate-600 md:text-right">
