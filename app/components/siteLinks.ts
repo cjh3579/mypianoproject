@@ -1,3 +1,5 @@
+export const siteUrl = "https://www.pianote.kr";
+
 export const siteLinks = [
   { href: "/", label: "홈" },
   { href: "/archive", label: "곡 아카이브" },
