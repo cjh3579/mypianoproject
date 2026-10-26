@@ -18,6 +18,11 @@ const playfair = Playfair_Display({
 export const metadata: Metadata = {
   title: "Pianote — 나만의 피아노 연습 노트",
   description: "취향 맞춤 피아노 곡 아카이브와 연습 일지·통계 트래커",
+  verification: {
+    other: {
+      "naver-site-verification": "e7a4c24d2795b3c57baf71056eeb281e53f3b46b",
+    },
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
