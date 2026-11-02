@@ -5,6 +5,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const MIN_BPM = 30;
 const MAX_BPM = 240;
 const beatOptions = [2, 3, 4, 6] as const;
+const subdivisions = [
+  { value: 1, label: "4분음표" },
+  { value: 2, label: "8분음표" },
+  { value: 3, label: "셋잇단" },
+  { value: 4, label: "16분음표" },
+] as const;
 
 // 스케줄러: 25ms마다 깨어나 앞으로 100ms 안에 울릴 박을 미리 예약한다
 const TICK_MS = 25;
@@ -31,14 +37,18 @@ const btn =
 export default function Metronome() {
   const [bpm, setBpm] = useState(100);
   const [beats, setBeats] = useState<number>(4);
+  const [sub, setSub] = useState<number>(1);
+  const [volume, setVolume] = useState(0.8);
   const [running, setRunning] = useState(false);
   const [current, setCurrent] = useState(-1);
 
   const bpmRef = useRef(bpm);
   const beatsRef = useRef(beats);
+  const subRef = useRef(sub);
+  const masterRef = useRef<GainNode | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
   const nextTimeRef = useRef(0);
-  const beatIndexRef = useRef(0);
+  const tickIndexRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const flashRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const tapsRef = useRef<number[]>([]);
@@ -49,15 +59,22 @@ export default function Metronome() {
   useEffect(() => {
     beatsRef.current = beats;
   }, [beats]);
+  useEffect(() => {
+    subRef.current = sub;
+  }, [sub]);
+  useEffect(() => {
+    if (masterRef.current) masterRef.current.gain.value = volume;
+  }, [volume]);
 
-  const click = useCallback((ctx: AudioContext, time: number, accent: boolean) => {
+  const click = useCallback((ctx: AudioContext, time: number, level: "accent" | "beat" | "sub") => {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.frequency.value = accent ? 1568 : 1046;
+    osc.frequency.value = level === "accent" ? 1568 : 1046;
+    const peak = level === "accent" ? 0.9 : level === "beat" ? 0.55 : 0.25;
     gain.gain.setValueAtTime(0.0001, time);
-    gain.gain.exponentialRampToValueAtTime(accent ? 0.9 : 0.55, time + 0.002);
+    gain.gain.exponentialRampToValueAtTime(peak, time + 0.002);
     gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.06);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(masterRef.current ?? ctx.destination);
     osc.start(time);
     osc.stop(time + 0.08);
   }, []);
@@ -66,13 +83,19 @@ export default function Metronome() {
     const ctx = ctxRef.current;
     if (!ctx) return;
     while (nextTimeRef.current < ctx.currentTime + LOOKAHEAD_S) {
-      const index = beatIndexRef.current % beatsRef.current;
+      const perBeat = subRef.current;
+      const tick = tickIndexRef.current;
+      const subIndex = tick % perBeat;
+      const index = Math.floor(tick / perBeat) % beatsRef.current;
       const when = nextTimeRef.current;
-      click(ctx, when, index === 0);
-      const delay = Math.max(0, (when - ctx.currentTime) * 1000);
-      flashRef.current.push(setTimeout(() => setCurrent(index), delay));
-      beatIndexRef.current = index + 1;
-      nextTimeRef.current += 60 / bpmRef.current;
+      click(ctx, when, subIndex > 0 ? "sub" : index === 0 ? "accent" : "beat");
+      if (subIndex === 0) {
+        const delay = Math.max(0, (when - ctx.currentTime) * 1000);
+        flashRef.current.push(setTimeout(() => setCurrent(index), delay));
+      }
+      // 박자가 바뀌어도 마디 경계에서 어긋나지 않도록 한 마디 길이로 순환시킨다
+      tickIndexRef.current = (tick + 1) % (beatsRef.current * perBeat);
+      nextTimeRef.current += 60 / bpmRef.current / perBeat;
     }
   }, [click]);
 
@@ -86,14 +109,22 @@ export default function Metronome() {
   }, []);
 
   const start = useCallback(async () => {
-    const ctx = (ctxRef.current ??= new AudioContext());
+    if (!ctxRef.current) {
+      const created = new AudioContext();
+      const master = created.createGain();
+      master.gain.value = volume;
+      master.connect(created.destination);
+      masterRef.current = master;
+      ctxRef.current = created;
+    }
+    const ctx = ctxRef.current;
     if (ctx.state === "suspended") await ctx.resume();
-    beatIndexRef.current = 0;
+    tickIndexRef.current = 0;
     nextTimeRef.current = ctx.currentTime + 0.05;
     schedule();
     timerRef.current = setInterval(schedule, TICK_MS);
     setRunning(true);
-  }, [schedule]);
+  }, [schedule, volume]);
 
   const toggle = useCallback(() => {
     if (running) stop();
@@ -232,6 +263,40 @@ export default function Metronome() {
             </button>
           ))}
         </div>
+
+        <p className="mt-5 mb-2 text-xs font-semibold text-ink/60">박 분할</p>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {subdivisions.map((o) => (
+            <button
+              key={o.value}
+              onClick={() => setSub(o.value)}
+              aria-pressed={sub === o.value}
+              className={`rounded-lg py-2.5 text-sm font-semibold transition-colors ${
+                sub === o.value
+                  ? "bg-mist text-forest ring-2 ring-forest/30"
+                  : "border border-line text-ink/50 hover:text-ink"
+              }`}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+
+        <label className="mt-5 block">
+          <span className="mb-2 flex justify-between text-xs font-semibold text-ink/60">
+            <span>소리 크기</span>
+            <span className="tabular-nums">{Math.round(volume * 100)}%</span>
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={volume}
+            onChange={(e) => setVolume(Number(e.target.value))}
+            className="h-2 w-full cursor-pointer accent-forest"
+          />
+        </label>
       </div>
     </div>
   );
