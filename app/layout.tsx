@@ -46,13 +46,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           crossOrigin="anonymous"
         />
       </head>
-      <head>
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4562335731719223"
-          crossOrigin="anonymous"
-        />
-      </head>
       <body className="min-h-full flex flex-col font-sans">
         <SiteHeader />
         {children}
