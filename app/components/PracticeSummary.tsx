@@ -15,7 +15,7 @@ import {
   useStore,
 } from "../lib/store";
 
-/** 홈 화면의 '내 연습' 요약. 기록은 브라우저에만 있으므로 hydration 후에 그린다 */
+/** 홈 화면의 '내 연습' 요약. 기록은 브라우저에만 있으므로 hydration 후에 그린다. */
 export default function PracticeSummary() {
   if (!useHydrated()) {
     return <div className="h-[13.5rem] animate-pulse rounded-2xl bg-mist" />;
