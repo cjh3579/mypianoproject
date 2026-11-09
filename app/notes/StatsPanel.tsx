@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import LoadingPanel from "../components/LoadingPanel";
 import {
   actions,
   dateKey,
@@ -12,24 +11,19 @@ import {
   practiceStreak,
   statuses,
   statusStyle,
-  useHydrated,
   useStore,
 } from "../lib/store";
 
 // 차트 색상 (dataviz 검증기 통과: 명도·채도·색각이상 구분)
 // 강조색은 흰 배경 대비가 3:1 미만이라 값 라벨과 표 보기를 함께 제공합니다.
-const SERIES = "#1f7a55";
-const ACCENT = "#d08a00";
+export const SERIES = "#1f7a55";
+export const ACCENT = "#d08a00";
 
 const card =
   "rounded-2xl border border-line bg-white p-6 md:p-7";
 
-export default function StatsDashboard() {
-  if (!useHydrated()) return <LoadingPanel />;
-  return <StatsDashboardInner />;
-}
-
-function StatsDashboardInner() {
+/** 연습 노트의 '통계' 탭. hydration 이후에만 렌더링된다 */
+export default function StatsPanel() {
   const { songs, sessions } = useStore();
 
   if (sessions.length === 0) {
@@ -37,14 +31,14 @@ function StatsDashboardInner() {
       <div className="rounded-2xl border border-dashed border-line p-16 text-center">
         <p className="text-lg font-semibold text-ink">아직 연습 기록이 없어요</p>
         <p className="mt-2 text-sm text-ink/50">
-          연습 일지에 기록을 남기면 이곳에 통계가 나타납니다.
+          곡 카드의 ▶ 연습으로 연습하고 기록을 남기면 이곳에 통계가 나타납니다.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
-            href="/practice"
+            href="/notes"
             className="rounded-lg bg-forest px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-light"
           >
-            연습 기록하러 가기
+            곡 고르러 가기
           </Link>
           <button
             onClick={actions.loadSampleSessions}

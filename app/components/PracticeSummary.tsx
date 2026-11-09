@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import StartPracticeButton from "./StartPracticeButton";
 import {
   dateKey,
   daysAgo,
   formatMinutes,
   nextSongToPractice,
-  practiceHref,
+  noteHref,
   practiceStreak,
   relativeDay,
   songStats,
@@ -53,7 +54,7 @@ function Summary() {
               : streak > 0
                 ? `오늘 연습하면 ${streak + 1}일 연속이에요.`
                 : "오늘 짧게라도 연습해 볼까요?"}{" "}
-          <Link href="/stats" className="font-semibold text-forest hover:underline">
+          <Link href="/notes?tab=stats" className="font-semibold text-forest hover:underline">
             통계 보기 →
           </Link>
         </p>
@@ -84,14 +85,15 @@ function Summary() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
+              <StartPracticeButton songId={next.id} />
               <Link
-                href={practiceHref(next.id)}
-                className="rounded-lg bg-forest px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-forest-light"
+                href={noteHref(next.id)}
+                className="rounded-lg border border-line bg-white px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink/30"
               >
-                ▶ 연습 시작
+                곡 노트 보기
               </Link>
               <Link
-                href="/archive"
+                href="/notes"
                 className="rounded-lg border border-line bg-white px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink/30"
               >
                 다른 곡 고르기
@@ -101,10 +103,10 @@ function Summary() {
         ) : (
           <>
             <p className="text-sm text-ink/60">
-              연습할 곡이 아직 없어요. 곡 아카이브에 좋아하는 곡을 등록해 보세요.
+              연습할 곡이 아직 없어요. 연습 노트에 좋아하는 곡을 등록해 보세요.
             </p>
             <Link
-              href="/archive"
+              href="/notes"
               className="self-start rounded-lg bg-forest px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-light"
             >
               + 곡 등록하기

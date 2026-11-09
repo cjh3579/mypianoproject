@@ -20,7 +20,8 @@ export default function SiteHeader() {
         </Link>
         <ul className="flex items-center gap-1 overflow-x-auto text-sm">
           {siteLinks.map((l) => {
-            const active = pathname === l.href;
+            const active =
+              l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
             return (
               <li key={l.href}>
                 <Link

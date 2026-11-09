@@ -5,22 +5,10 @@ export const dynamic = "force-static";
 
 const pages = [
   {
-    path: "/archive",
-    title: "취향 맞춤 곡 아카이브",
+    path: "/notes",
+    title: "연습 노트",
     description:
-      "뉴에이지, OST, 클래식까지. 좋아하는 곡을 등록하고 난이도·특징·연주 팁·악보를 카드로 모아보세요.",
-  },
-  {
-    path: "/practice",
-    title: "오늘의 연습 일지",
-    description:
-      "타이머로 연습 시간을 재고, 오늘 연습한 곡과 메모를 기록하세요. 곡마다 진행 상태도 관리할 수 있어요.",
-  },
-  {
-    path: "/stats",
-    title: "연습 통계",
-    description:
-      "최근 연습 흐름과 장르별·곡별 연습 시간, 곡 진행 현황을 한눈에 확인하세요.",
+      "곡마다 어려운 구간, 템포 변화, 연습 기록과 녹음을 한곳에 모으는 피아노 연습 노트. 연습 시간 달력과 통계도 함께 확인하세요.",
   },
 ];
 
@@ -61,7 +49,7 @@ export function GET() {
   <channel>
     <title>Pianote — 나만의 피아노 연습 노트</title>
     <link>${siteUrl}</link>
-    <description>취향 맞춤 피아노 곡 아카이브와 연습 일지·통계 트래커</description>
+    <description>피아노 연습 도구와 곡별 연습 노트</description>
     <language>ko</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
     <atom:link href="${siteUrl}/rss.xml" rel="self" type="application/rss+xml" />

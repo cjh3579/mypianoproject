@@ -7,9 +7,7 @@ const tools = [
   { href: "/metronome", icon: "♩", title: "메트로놈", desc: "BPM 30~240 · 박 분할 · 탭 템포" },
   { href: "/piano", icon: "🎹", title: "온라인 피아노", desc: "마우스 · 터치 · 키보드로 연주" },
   { href: "/chords", icon: "C", title: "코드 찾기", desc: "건반으로 보는 구성음과 운지" },
-  { href: "/archive", icon: "♫", title: "곡 아카이브", desc: "내 곡과 연주 팁, 악보 모음" },
-  { href: "/practice", icon: "◷", title: "연습 일지", desc: "타이머로 연습 시간 기록" },
-  { href: "/stats", icon: "▥", title: "연습 통계", desc: "14일 그래프 · 곡별 누적 시간" },
+  { href: "/notes", icon: "♫", title: "연습 노트", desc: "구간 · 템포 · 녹음 · 연습 기록" },
 ];
 
 export default function Home() {
@@ -21,14 +19,14 @@ export default function Home() {
         <div className="mx-auto max-w-6xl">
           <div className="mb-5 flex items-end justify-between">
             <h2 className="text-2xl font-bold tracking-tight text-ink">내 연습</h2>
-            <Link href="/practice" className="text-sm font-semibold text-forest hover:underline">
-              연습 일지 →
+            <Link href="/notes" className="text-sm font-semibold text-forest hover:underline">
+              연습 노트 →
             </Link>
           </div>
           <PracticeSummary />
 
           <h2 className="mt-14 mb-5 text-2xl font-bold tracking-tight text-ink">연습 도구</h2>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
             {tools.map((t) => (
               <Link
                 key={t.href}
@@ -114,15 +112,15 @@ function Hero() {
           나만의 피아노 연습 노트
         </p>
         <p className="mt-4 max-w-xl text-lg leading-8 text-ink/60">
-          좋아하는 곡을 장르별로 모으고, 매일의 연습을 기록하세요. 명곡 추천부터
-          연습 통계까지 한곳에서.
+          메트로놈·피아노·코드 찾기로 연습하고, 곡마다 어려운 구간과 템포 변화,
+          녹음을 연습 노트에 쌓아 가세요.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link
-            href="/practice"
+            href="/notes"
             className="rounded-lg bg-forest px-6 py-3 font-medium text-white transition-colors hover:bg-forest-light"
           >
-            연습 시작하기
+            연습 노트 열기
           </Link>
           <Link
             href="/metronome"

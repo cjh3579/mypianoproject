@@ -5,9 +5,7 @@ export const siteLinks = [
   { href: "/metronome", label: "메트로놈" },
   { href: "/piano", label: "온라인 피아노" },
   { href: "/chords", label: "코드 찾기" },
-  { href: "/archive", label: "곡 아카이브" },
-  { href: "/practice", label: "연습 일지" },
-  { href: "/stats", label: "연습 통계" },
+  { href: "/notes", label: "연습 노트" },
 ];
 
 export const operator = {

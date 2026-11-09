@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const effective = "2026년 11월 2일";
+const effective = "2026년 11월 9일";
 
 const sections = [
   {
@@ -20,7 +20,8 @@ const sections = [
   {
     title: "2. 브라우저에 저장되는 정보",
     body: [
-      "연습 일지, 곡 아카이브, 연습 통계 기능을 사용하면 입력하신 곡 목록과 연습 기록이 이용자의 브라우저(localStorage)에만 저장됩니다. 이 정보는 운영자의 서버로 전송되지 않으며 운영자는 내용을 볼 수 없습니다.",
+      "연습 노트 기능을 사용하면 입력하신 곡 목록, 어려운 구간, 연습 기록과 진행 중인 연습 타이머가 이용자의 브라우저(localStorage)에만 저장됩니다. 이 정보는 운영자의 서버로 전송되지 않으며 운영자는 내용을 볼 수 없습니다.",
+      "연습 녹음 기능을 사용하면 녹음할 때에만 브라우저가 마이크 사용 권한을 요청합니다. 녹음한 소리는 이용자의 브라우저(IndexedDB)에만 저장되며 서버로 전송되지 않습니다. 마이크 권한은 브라우저 설정에서 언제든 거둘 수 있습니다.",
       "저장된 정보는 브라우저의 사이트 데이터를 삭제하면 함께 지워지고, 다른 기기나 브라우저와는 공유되지 않습니다.",
     ],
   },
@@ -69,7 +70,7 @@ export default function PrivacyPage() {
       <PageHero
         eyebrow="Privacy Policy"
         title="개인정보처리방침"
-        description="Pianote는 이용자의 개인정보를 서버에 수집하지 않습니다. 시행일: 2026년 11월 2일"
+        description={`Pianote는 이용자의 개인정보를 서버에 수집하지 않습니다. 시행일: ${effective}`}
       />
       <div className="mx-auto max-w-3xl px-6 py-12 md:px-10">
         <div className="space-y-10">

@@ -3,6 +3,7 @@ import { Noto_Sans_KR, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import SiteHeader from "./components/SiteHeader";
 import SiteFooter from "./components/SiteFooter";
+import PracticeBar from "./components/PracticeBar";
 import { siteUrl } from "./components/siteLinks";
 
 const notoSansKr = Noto_Sans_KR({
@@ -19,7 +20,7 @@ const playfair = Playfair_Display({
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "Pianote — 나만의 피아노 연습 노트",
-  description: "취향 맞춤 피아노 곡 아카이브와 연습 일지·통계 트래커",
+  description: "메트로놈·온라인 피아노·코드 찾기와 곡별 연습 노트(구간·템포·녹음)",
   alternates: {
     types: {
       "application/rss+xml": [{ url: "/rss.xml", title: "Pianote RSS" }],
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteHeader />
         {children}
         <SiteFooter />
+        <PracticeBar />
       </body>
     </html>
   );

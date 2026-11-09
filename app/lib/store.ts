@@ -21,6 +21,25 @@ export type Song = {
   tips: string;
   sheetUrl: string;
   status: Status;
+  /** 목표 템포 (BPM) */
+  targetBpm?: number;
+  /** 따로 연습할 어려운 구간 */
+  sections?: Section[];
+};
+
+export const sectionStates = ["todo", "doing", "done"] as const;
+export type SectionState = (typeof sectionStates)[number];
+export const sectionStateStyle: Record<SectionState, { icon: string; label: string; chip: string }> = {
+  todo: { icon: "○", label: "시작 전", chip: "bg-mist text-ink/60 ring-line" },
+  doing: { icon: "◔", label: "연습 중", chip: "bg-amber-50 text-amber-800 ring-amber-200" },
+  done: { icon: "●", label: "완료", chip: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
+};
+
+export type Section = {
+  id: string;
+  range: string; // 예: "17~24마디"
+  note: string; // 예: "양손 교차"
+  state: SectionState;
 };
 
 export type Session = {
@@ -29,9 +48,23 @@ export type Session = {
   date: string; // YYYY-MM-DD (로컬 날짜)
   minutes: number;
   memo: string;
+  bpm?: number;
+  sectionId?: string;
+  rating?: number; // 1~5
 };
 
-type State = { songs: Song[]; sessions: Session[] };
+/** 진행 중인 연습. 저장해 두므로 페이지를 옮기거나 새로고침해도 이어진다 */
+export type ActiveTimer = {
+  songId: string;
+  sectionId?: string;
+  bpm?: number;
+  /** 재생 중이면 마지막으로 시작한 시각(ms), 일시정지면 null */
+  startedAt: number | null;
+  /** 일시정지 전까지 쌓인 시간(ms) */
+  accumulated: number;
+};
+
+type State = { songs: Song[]; sessions: Session[]; timer?: ActiveTimer | null };
 
 const seedSongs: Song[] = [
   {
@@ -103,7 +136,7 @@ const seedSongs: Song[] = [
 ];
 
 const KEY = "pianissimo:v1";
-const serverState: State = { songs: seedSongs, sessions: [] };
+const serverState: State = { songs: seedSongs, sessions: [], timer: null };
 let state: State | null = null;
 const listeners = new Set<() => void>();
 
@@ -120,13 +153,28 @@ function load(): State {
 
 function setState(update: (s: State) => State) {
   state = update(load());
-  localStorage.setItem(KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    // 저장 공간이 없거나 막혀 있어도 이번 화면에서는 계속 쓸 수 있게 둔다
+  }
+  listeners.forEach((l) => l());
+}
+
+// 다른 탭에서 바꾼 내용을 받아 와서 서로 덮어쓰지 않게 한다
+function onStorage(e: StorageEvent) {
+  if (e.key !== KEY) return;
+  state = null;
   listeners.forEach((l) => l());
 }
 
 function subscribe(listener: () => void) {
+  if (listeners.size === 0) window.addEventListener("storage", onStorage);
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) window.removeEventListener("storage", onStorage);
+  };
 }
 
 export function useStore() {
@@ -136,26 +184,117 @@ export function useStore() {
 export const newId = () =>
   Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
+const mapSong = (s: State, id: string, fn: (song: Song) => Song): State => ({
+  ...s,
+  songs: s.songs.map((song) => (song.id === id ? fn(song) : song)),
+});
+
+/** 이보다 짧게 진행된 연습은 다른 곡으로 바꿀 때 그냥 버린다 */
+const REPLACEABLE_MS = 60_000;
+
 export const actions = {
-  addSong: (song: Omit<Song, "id">) =>
-    setState((s) => ({ ...s, songs: [{ ...song, id: newId() }, ...s.songs] })),
+  addSong: (song: Omit<Song, "id">) => {
+    const id = newId();
+    setState((s) => ({ ...s, songs: [{ ...song, id }, ...s.songs] }));
+    return id;
+  },
   updateSong: (id: string, patch: Partial<Song>) =>
-    setState((s) => ({
-      ...s,
-      songs: s.songs.map((song) => (song.id === id ? { ...song, ...patch } : song)),
-    })),
+    setState((s) => mapSong(s, id, (song) => ({ ...song, ...patch }))),
   removeSong: (id: string) =>
     setState((s) => ({
       songs: s.songs.filter((song) => song.id !== id),
       sessions: s.sessions.filter((x) => x.songId !== id),
+      timer: s.timer?.songId === id ? null : s.timer,
     })),
+
+  addSection: (songId: string, section: Omit<Section, "id" | "state">) =>
+    setState((s) =>
+      mapSong(s, songId, (song) => ({
+        ...song,
+        sections: [...(song.sections ?? []), { ...section, id: newId(), state: "todo" }],
+      })),
+    ),
+  updateSection: (songId: string, sectionId: string, patch: Partial<Section>) =>
+    setState((s) =>
+      mapSong(s, songId, (song) => ({
+        ...song,
+        sections: song.sections?.map((x) => (x.id === sectionId ? { ...x, ...patch } : x)),
+      })),
+    ),
+  removeSection: (songId: string, sectionId: string) =>
+    setState((s) =>
+      mapSong(s, songId, (song) => ({
+        ...song,
+        sections: song.sections?.filter((x) => x.id !== sectionId),
+      })),
+    ),
+
   addSession: (session: Omit<Session, "id">) =>
     setState((s) => ({
       ...s,
       sessions: [{ ...session, id: newId() }, ...s.sessions],
     })),
+  updateSession: (id: string, patch: Partial<Session>) =>
+    setState((s) => ({
+      ...s,
+      sessions: s.sessions.map((x) => (x.id === id ? { ...x, ...patch } : x)),
+    })),
   removeSession: (id: string) =>
     setState((s) => ({ ...s, sessions: s.sessions.filter((x) => x.id !== id) })),
+
+  /**
+   * 연습을 시작한다. 다른 곡의 연습이 1분 넘게 진행 중이면 시작하지 않고 false를 돌려준다.
+   * 같은 곡이면 구간만 바꾼다.
+   */
+  startPractice: (songId: string, sectionId?: string): boolean => {
+    const cur = load().timer;
+    if (cur && cur.songId === songId) {
+      if (sectionId) actions.updateTimer({ sectionId });
+      return true;
+    }
+    if (cur && timerElapsed(cur, Date.now()) >= REPLACEABLE_MS) return false;
+    const s = load();
+    setState((st) => ({
+      ...st,
+      timer: {
+        songId,
+        sectionId,
+        bpm: lastBpm(s.sessions, songId, sectionId),
+        startedAt: Date.now(),
+        accumulated: 0,
+      },
+    }));
+    return true;
+  },
+  updateTimer: (patch: Partial<Pick<ActiveTimer, "sectionId" | "bpm">>) =>
+    setState((s) => (s.timer ? { ...s, timer: { ...s.timer, ...patch } } : s)),
+  pauseTimer: () =>
+    setState((s) => {
+      const t = s.timer;
+      if (!t || t.startedAt === null) return s;
+      return { ...s, timer: { ...t, accumulated: timerElapsed(t, Date.now()), startedAt: null } };
+    }),
+  resumeTimer: () =>
+    setState((s) =>
+      s.timer && s.timer.startedAt === null
+        ? { ...s, timer: { ...s.timer, startedAt: Date.now() } }
+        : s,
+    ),
+  cancelTimer: () => setState((s) => ({ ...s, timer: null })),
+  /** 연습을 끝내고 기록으로 남긴다 */
+  finishTimer: (session: Omit<Session, "id" | "songId" | "date">) =>
+    setState((s) => {
+      if (!s.timer) return s;
+      return {
+        ...s,
+        timer: null,
+        sessions: [
+          { ...session, id: newId(), songId: s.timer.songId, date: dateKey(new Date()) },
+          ...s.sessions,
+        ],
+      };
+    }),
+
   /** 처음 들어 있던 예시 곡 중 연습 기록이 없는 곡만 지운다 */
   removeUnusedSampleSongs: () =>
     setState((s) => {
@@ -184,6 +323,21 @@ export const actions = {
     }),
 };
 
+export function timerElapsed(t: ActiveTimer, now: number) {
+  return t.accumulated + (t.startedAt === null ? 0 : Math.max(0, now - t.startedAt));
+}
+
+/** 가장 최근 기록의 템포. 구간을 주면 그 구간 기록을 먼저 찾는다 */
+export function lastBpm(sessions: Session[], songId: string, sectionId?: string) {
+  const mine = sessionsByRecent(sessions.filter((s) => s.songId === songId && s.bpm));
+  return (sectionId && mine.find((s) => s.sectionId === sectionId)?.bpm) || mine[0]?.bpm;
+}
+
+/** 날짜 최신순. 같은 날은 나중에 남긴 기록이 먼저 (저장 순서 유지) */
+export function sessionsByRecent(sessions: Session[]) {
+  return [...sessions].sort((a, b) => b.date.localeCompare(a.date));
+}
+
 export function dateKey(d: Date) {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -200,18 +354,31 @@ export function daysAgo(n: number) {
 /** 처음 방문할 때 들어 있는 예시 곡 id */
 export const sampleSongIds: ReadonlySet<string> = new Set(seedSongs.map((s) => s.id));
 
-export type SongStat = { minutes: number; last: string };
+export type SongStat = {
+  minutes: number;
+  count: number;
+  first: string;
+  last: string;
+  /** 가장 최근에 기록한 템포 */
+  bpm?: number;
+};
 
-/** 곡별 누적 연습 시간과 마지막 연습 날짜 */
+/** 곡별 누적 연습 시간, 횟수, 처음·마지막 연습 날짜, 최근 템포 */
 export function songStats(sessions: Session[]) {
   const map = new Map<string, SongStat>();
-  for (const s of sessions) {
+  for (const s of sessionsByRecent(sessions)) {
     const cur = map.get(s.songId);
-    if (!cur) map.set(s.songId, { minutes: s.minutes, last: s.date });
-    else map.set(s.songId, {
-      minutes: cur.minutes + s.minutes,
-      last: s.date > cur.last ? s.date : cur.last,
-    });
+    if (!cur) {
+      map.set(s.songId, { minutes: s.minutes, count: 1, first: s.date, last: s.date, bpm: s.bpm });
+    } else {
+      map.set(s.songId, {
+        minutes: cur.minutes + s.minutes,
+        count: cur.count + 1,
+        first: s.date,
+        last: cur.last,
+        bpm: cur.bpm ?? s.bpm,
+      });
+    }
   }
   return map;
 }
@@ -246,15 +413,12 @@ export function relativeDay(key: string) {
 /** 최근 연습한 곡 → 없으면 '연습 중' 상태인 첫 곡 */
 export function nextSongToPractice(songs: Song[], sessions: Session[]) {
   const ids = new Set(songs.map((s) => s.id));
-  const recent = [...sessions]
-    .filter((s) => ids.has(s.songId))
-    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  const recent = sessionsByRecent(sessions.filter((s) => ids.has(s.songId)))[0];
   if (recent) return songs.find((s) => s.id === recent.songId);
   return songs.find((s) => s.status === "연습 중") ?? songs[0];
 }
 
-export const practiceHref = (songId: string) =>
-  `/practice?song=${encodeURIComponent(songId)}`;
+export const noteHref = (songId: string) => `/notes/${encodeURIComponent(songId)}`;
 
 export function sheetLink(song: Song) {
   if (song.sheetUrl) return song.sheetUrl;
@@ -286,4 +450,27 @@ const noopSubscribe = () => () => {};
 /** 서버 렌더링 중에는 false, 브라우저에서 hydration이 끝나면 true */
 export function useHydrated() {
   return useSyncExternalStore(noopSubscribe, () => true, () => false);
+}
+
+/** 경과 시간(ms) → "12:05" 또는 "1:02:05" */
+export function formatClock(ms: number) {
+  const total = Math.floor(ms / 1000);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
+
+/** "2026-11-06" → "11월 6일 (금)" */
+export function formatDate(key: string) {
+  const [y, m, d] = key.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  const week = ["일", "월", "화", "수", "목", "금", "토"][date.getDay()];
+  return `${m}월 ${d}일 (${week})`;
+}
+
+export function sectionLabel(song: Song | undefined, sectionId?: string) {
+  if (!sectionId) return undefined;
+  const sec = song?.sections?.find((x) => x.id === sectionId);
+  return sec ? sec.range || sec.note : "삭제된 구간";
 }
