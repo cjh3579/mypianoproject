@@ -9,6 +9,7 @@ import {
   daysAgo,
   formatMinutes,
   genres,
+  practiceStreak,
   statuses,
   statusStyle,
   useHydrated,
@@ -72,11 +73,7 @@ function StatsDashboardInner() {
   const total = sessions.reduce((s, x) => s + x.minutes, 0);
   const practiceDays = new Set(sessions.map((s) => s.date)).size;
 
-  let streak = 0;
-  for (let i = days.length - 1; i >= 0; i--) {
-    if (days[i].minutes > 0) streak++;
-    else if (!days[i].isToday) break;
-  }
+  const streak = practiceStreak(sessions);
 
   const songName = new Map(songs.map((s) => [s.id, s]));
   const byGenre = genres.map((g) => ({

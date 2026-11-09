@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   actions,
   dateKey,
@@ -27,7 +28,9 @@ export default function PracticeTracker() {
 
 function PracticeTrackerInner() {
   const { songs, sessions } = useStore();
-  const [songId, setSongId] = useState("");
+  // 아카이브·홈의 '연습 시작'에서 넘어오면 ?song=<id>로 곡이 미리 선택된다
+  const params = useSearchParams();
+  const [songId, setSongId] = useState(() => params.get("song") ?? "");
   const selectedId = songs.some((s) => s.id === songId) ? songId : songs[0]?.id ?? "";
   const selected = songs.find((s) => s.id === selectedId);
 

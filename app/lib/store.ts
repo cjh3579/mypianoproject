@@ -156,6 +156,15 @@ export const actions = {
     })),
   removeSession: (id: string) =>
     setState((s) => ({ ...s, sessions: s.sessions.filter((x) => x.id !== id) })),
+  /** 처음 들어 있던 예시 곡 중 연습 기록이 없는 곡만 지운다 */
+  removeUnusedSampleSongs: () =>
+    setState((s) => {
+      const practiced = new Set(s.sessions.map((x) => x.songId));
+      return {
+        ...s,
+        songs: s.songs.filter((song) => !sampleSongIds.has(song.id) || practiced.has(song.id)),
+      };
+    }),
   loadSampleSessions: () =>
     setState((s) => {
       const minutes = [25, 40, 0, 30, 55, 20, 0, 45, 35, 60, 15, 30, 50, 40];
@@ -187,6 +196,65 @@ export function daysAgo(n: number) {
   d.setDate(d.getDate() - n);
   return d;
 }
+
+/** 처음 방문할 때 들어 있는 예시 곡 id */
+export const sampleSongIds: ReadonlySet<string> = new Set(seedSongs.map((s) => s.id));
+
+export type SongStat = { minutes: number; last: string };
+
+/** 곡별 누적 연습 시간과 마지막 연습 날짜 */
+export function songStats(sessions: Session[]) {
+  const map = new Map<string, SongStat>();
+  for (const s of sessions) {
+    const cur = map.get(s.songId);
+    if (!cur) map.set(s.songId, { minutes: s.minutes, last: s.date });
+    else map.set(s.songId, {
+      minutes: cur.minutes + s.minutes,
+      last: s.date > cur.last ? s.date : cur.last,
+    });
+  }
+  return map;
+}
+
+/** 오늘(아직 안 했으면 어제)부터 거슬러 올라간 연속 연습 일수 */
+export function practiceStreak(sessions: Session[]) {
+  const days = new Set(sessions.filter((s) => s.minutes > 0).map((s) => s.date));
+  const d = new Date();
+  if (!days.has(dateKey(d))) d.setDate(d.getDate() - 1);
+  let streak = 0;
+  while (days.has(dateKey(d))) {
+    streak++;
+    d.setDate(d.getDate() - 1);
+  }
+  return streak;
+}
+
+/** "오늘", "어제", "3일 전" */
+export function relativeDay(key: string) {
+  const [y, m, d] = key.split("-").map(Number);
+  const today = new Date();
+  const diff = Math.round(
+    (new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() -
+      new Date(y, m - 1, d).getTime()) /
+      86_400_000,
+  );
+  if (diff <= 0) return "오늘";
+  if (diff === 1) return "어제";
+  return `${diff}일 전`;
+}
+
+/** 최근 연습한 곡 → 없으면 '연습 중' 상태인 첫 곡 */
+export function nextSongToPractice(songs: Song[], sessions: Session[]) {
+  const ids = new Set(songs.map((s) => s.id));
+  const recent = [...sessions]
+    .filter((s) => ids.has(s.songId))
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  if (recent) return songs.find((s) => s.id === recent.songId);
+  return songs.find((s) => s.status === "연습 중") ?? songs[0];
+}
+
+export const practiceHref = (songId: string) =>
+  `/practice?song=${encodeURIComponent(songId)}`;
 
 export function sheetLink(song: Song) {
   if (song.sheetUrl) return song.sheetUrl;

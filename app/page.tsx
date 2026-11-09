@@ -1,136 +1,54 @@
 import Link from "next/link";
 import RankingList from "./components/RankingList";
-import { composers, pieces, listenUrl } from "./data/pieces";
+import PracticeSummary from "./components/PracticeSummary";
+import { composers } from "./data/pieces";
 
-const stats = [
-  { value: "3", label: "장르별 아카이브" },
-  { value: "3단계", label: "진행 상태 관리" },
-  { value: "14일", label: "연습 통계" },
-];
-
-const features = [
-  {
-    href: "/archive",
-    icon: "♫",
-    title: "곡 아카이브",
-    points: [
-      "뉴에이지 · OST · 클래식 장르별 분류",
-      "난이도, 주요 특징, 연주 팁을 카드로 정리",
-      "추천 악보 링크까지 한곳에",
-    ],
-  },
-  {
-    href: "/practice",
-    icon: "◷",
-    title: "연습 일지 & 타이머",
-    points: [
-      "타이머로 연습 시간을 자동 기록",
-      "오늘 연습한 곡과 메모 남기기",
-      "연습 중 → 부분 암기 → 마스터 완료",
-    ],
-  },
-  {
-    href: "/stats",
-    icon: "▥",
-    title: "연습 통계",
-    points: [
-      "최근 14일 연습 시간 그래프",
-      "장르별 · 곡별 누적 연습 시간",
-      "진행 상태별 곡 현황",
-    ],
-  },
+const tools = [
+  { href: "/metronome", icon: "♩", title: "메트로놈", desc: "BPM 30~240 · 박 분할 · 탭 템포" },
+  { href: "/piano", icon: "🎹", title: "온라인 피아노", desc: "마우스 · 터치 · 키보드로 연주" },
+  { href: "/chords", icon: "C", title: "코드 찾기", desc: "건반으로 보는 구성음과 운지" },
+  { href: "/archive", icon: "♫", title: "곡 아카이브", desc: "내 곡과 연주 팁, 악보 모음" },
+  { href: "/practice", icon: "◷", title: "연습 일지", desc: "타이머로 연습 시간 기록" },
+  { href: "/stats", icon: "▥", title: "연습 통계", desc: "14일 그래프 · 곡별 누적 시간" },
 ];
 
 export default function Home() {
-  const featured = pieces[0];
-
   return (
     <main className="flex-1">
       <Hero />
 
-      <section className="px-6 py-20 md:px-10">
+      <section className="px-6 py-14 md:px-10">
         <div className="mx-auto max-w-6xl">
-          <SectionHeading
-            eyebrow="Features"
-            title="나만의 피아노 연습실"
-            description="좋아하는 곡을 모으고, 매일의 연습을 기록하고, 성장을 눈으로 확인하세요."
-          />
-          <div className="grid gap-6 md:grid-cols-3">
-            {features.map((f) => (
+          <div className="mb-5 flex items-end justify-between">
+            <h2 className="text-2xl font-bold tracking-tight text-ink">내 연습</h2>
+            <Link href="/practice" className="text-sm font-semibold text-forest hover:underline">
+              연습 일지 →
+            </Link>
+          </div>
+          <PracticeSummary />
+
+          <h2 className="mt-14 mb-5 text-2xl font-bold tracking-tight text-ink">연습 도구</h2>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
+            {tools.map((t) => (
               <Link
-                key={f.href}
-                href={f.href}
-                className="group flex flex-col rounded-2xl border border-line bg-white p-7 transition-colors hover:border-forest/40"
+                key={t.href}
+                href={t.href}
+                className="group flex items-center gap-4 rounded-2xl border border-line bg-white p-4 transition-colors hover:border-forest/40 md:p-5"
               >
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-mist text-xl text-forest">
-                  {f.icon}
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-mist text-xl font-bold text-forest">
+                  {t.icon}
                 </span>
-                <h3 className="mt-5 text-xl font-bold text-ink">
-                  {f.title}
-                </h3>
-                <ul className="mt-4 flex-1 space-y-2 text-sm leading-6 text-ink/70">
-                  {f.points.map((p) => (
-                    <li key={p} className="flex gap-2">
-                      <span className="text-forest-light">✓</span>
-                      {p}
-                    </li>
-                  ))}
-                </ul>
-                <span className="mt-6 text-sm font-semibold text-forest transition-transform group-hover:translate-x-1">
-                  바로 가기 →
+                <span className="min-w-0">
+                  <span className="block font-bold text-ink">{t.title}</span>
+                  <span className="mt-0.5 hidden truncate text-sm text-ink/55 sm:block">
+                    {t.desc}
+                  </span>
+                </span>
+                <span className="ml-auto hidden text-forest transition-transform group-hover:translate-x-1 md:block">
+                  →
                 </span>
               </Link>
             ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="featured" className="scroll-mt-20 border-t border-line px-6 py-20 md:px-10">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-2">
-          <div className="relative aspect-square overflow-hidden rounded-2xl border border-line bg-mist">
-            <div className="absolute inset-0 flex flex-col items-center justify-center pb-20 text-center">
-              <span className="font-display text-[8rem] leading-none font-bold text-forest md:text-[10rem]">
-                01
-              </span>
-              <span className="mt-2 text-xs uppercase tracking-[0.3em] text-ink/50">
-                This Week&apos;s Pick
-              </span>
-            </div>
-            <div className="absolute inset-x-0 bottom-0 h-24 border-t border-line">
-              <PianoKeys count={10} />
-            </div>
-          </div>
-
-          <div>
-            <p className="text-sm font-semibold text-forest-light">
-              이번 주 추천곡
-            </p>
-            <h2 className="mt-3 font-display text-4xl font-bold text-ink md:text-5xl">
-              {featured.title}
-            </h2>
-            <p className="mt-2 text-lg text-ink/60">
-              {featured.koreanTitle} — {featured.composer}
-            </p>
-            <p className="mt-6 leading-8 text-ink/70">
-              피아노를 배우는 사람이라면 한 번쯤 쳐봤을 바로 그 곡. 베토벤이
-              남긴 이 짧은 바가텔은 200년이 넘는 시간 동안 전 세계 사람들의 귀에
-              가장 익숙한 피아노 선율로 자리 잡았습니다. 단순한 듯하지만 섬세한
-              감정 표현이 담겨 있어 입문자부터 전문 연주자까지 모두가 사랑하는
-              곡입니다.
-            </p>
-            <dl className="mt-8 grid grid-cols-3 gap-4 border-y border-line py-6">
-              <Meta label="작곡 연도" value={featured.year} />
-              <Meta label="연주 시간" value={featured.duration} />
-              <Meta label="난이도" value={featured.difficulty} />
-            </dl>
-            <a
-              href={listenUrl(featured)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-8 inline-flex items-center gap-2 rounded-lg bg-forest px-6 py-3 font-medium text-white transition-colors hover:bg-forest-light"
-            >
-              지금 들어보기 →
-            </a>
           </div>
         </div>
       </section>
@@ -184,7 +102,7 @@ export default function Home() {
 function Hero() {
   return (
     <section className="relative overflow-hidden">
-      <div className="relative mx-auto max-w-6xl px-6 pt-20 pb-40 md:px-10 md:pt-28 md:pb-44">
+      <div className="relative mx-auto max-w-6xl px-6 pt-16 pb-36 md:px-10 md:pt-24 md:pb-40">
         <p className="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1 text-xs font-medium text-ink/60">
           <span className="h-1.5 w-1.5 rounded-full bg-forest-light" />
           Classical · OST · New Age
@@ -201,27 +119,18 @@ function Hero() {
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link
-            href="/archive"
-            className="rounded-lg bg-forest px-6 py-3 font-medium text-white transition-colors hover:bg-forest-light"
-          >
-            내 곡 아카이브
-          </Link>
-          <Link
             href="/practice"
-            className="rounded-lg border border-line px-6 py-3 font-medium text-ink transition-colors hover:border-ink/30"
+            className="rounded-lg bg-forest px-6 py-3 font-medium text-white transition-colors hover:bg-forest-light"
           >
             연습 시작하기
           </Link>
+          <Link
+            href="/metronome"
+            className="rounded-lg border border-line px-6 py-3 font-medium text-ink transition-colors hover:border-ink/30"
+          >
+            메트로놈 열기
+          </Link>
         </div>
-        <dl className="mt-14 flex flex-wrap gap-x-12 gap-y-6">
-          {stats.map((s) => (
-            <div key={s.label}>
-              <dt className="sr-only">{s.label}</dt>
-              <dd className="text-3xl font-bold text-ink">{s.value}</dd>
-              <dd className="mt-1 text-sm text-ink/50">{s.label}</dd>
-            </div>
-          ))}
-        </dl>
       </div>
       <div className="absolute inset-x-0 bottom-0 h-24 border-y border-line md:h-28">
         <PianoKeys count={28} />
@@ -268,17 +177,6 @@ function SectionHeading({
         {title}
       </h2>
       <p className="mt-3 text-ink/60">{description}</p>
-    </div>
-  );
-}
-
-function Meta({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs text-ink/50">{label}</dt>
-      <dd className="mt-1 text-lg font-bold text-ink">
-        {value}
-      </dd>
     </div>
   );
 }
