@@ -27,7 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }));
   const info = infoLinks.map((link) => ({
     url: `${siteUrl}${link.href}`,
-    lastModified: new Date("2026-11-02"),
+    lastModified: new Date("2026-11-16"),
     changeFrequency: "yearly" as const,
     priority: 0.3,
   }));
