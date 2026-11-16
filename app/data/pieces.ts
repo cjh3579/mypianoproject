@@ -2,6 +2,7 @@ export type Difficulty = "초급" | "중급" | "고급";
 
 export type Piece = {
   rank: number;
+  slug: string;
   title: string;
   koreanTitle: string;
   composer: string;
@@ -15,6 +16,7 @@ export type Piece = {
 export const pieces: Piece[] = [
   {
     rank: 1,
+    slug: "fur-elise",
     title: "Für Elise",
     koreanTitle: "엘리제를 위하여",
     composer: "Ludwig van Beethoven",
@@ -26,6 +28,7 @@ export const pieces: Piece[] = [
   },
   {
     rank: 2,
+    slug: "moonlight-sonata",
     title: "Moonlight Sonata",
     koreanTitle: "월광 소나타",
     composer: "Ludwig van Beethoven",
@@ -37,6 +40,7 @@ export const pieces: Piece[] = [
   },
   {
     rank: 3,
+    slug: "clair-de-lune",
     title: "Clair de Lune",
     koreanTitle: "달빛",
     composer: "Claude Debussy",
@@ -48,10 +52,11 @@ export const pieces: Piece[] = [
   },
   {
     rank: 4,
+    slug: "hungarian-rhapsody-no-2",
     title: "Hungarian Rhapsody No. 2",
     koreanTitle: "헝가리 광시곡 2번",
     composer: "Franz Liszt",
-    year: "1846",
+    year: "1847",
     era: "낭만주의",
     duration: "10:00",
     difficulty: "고급",
@@ -59,6 +64,7 @@ export const pieces: Piece[] = [
   },
   {
     rank: 5,
+    slug: "river-flows-in-you",
     title: "River Flows in You",
     koreanTitle: "강물처럼 흐르는 당신",
     composer: "Yiruma",

@@ -112,6 +112,12 @@ export default function ChordsPage() {
             ))}
           </dl>
         </section>
+        <p className="mx-auto mt-10 max-w-2xl rounded-2xl border border-line bg-mist px-5 py-4 text-sm text-ink/70">
+          더 알아보기:{" "}
+          <Link href="/guide/chord-basics" className="font-semibold text-forest hover:underline">
+            피아노 코드 기초: 3화음과 전위 →
+          </Link>
+        </p>
       </div>
     </main>
   );

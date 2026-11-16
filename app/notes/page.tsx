@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import PageHero from "../components/PageHero";
 import LoadingPanel from "../components/LoadingPanel";
@@ -23,6 +24,12 @@ export default function NotesPage() {
         <Suspense fallback={<LoadingPanel />}>
           <NotesView />
         </Suspense>
+        <p className="mx-auto mt-10 max-w-2xl rounded-2xl border border-line bg-mist px-5 py-4 text-sm text-ink/70">
+          더 알아보기:{" "}
+          <Link href="/guide/practice-routine" className="font-semibold text-forest hover:underline">
+            하루 30분 피아노 연습 루틴 →
+          </Link>
+        </p>
       </div>
     </main>
   );

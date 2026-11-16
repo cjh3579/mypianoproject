@@ -1,5 +1,7 @@
 import { siteUrl } from "../components/siteLinks";
+import { guides } from "../data/guides";
 import { pieces } from "../data/pieces";
+import { pieceGuides } from "../data/pieceGuides";
 
 export const dynamic = "force-static";
 
@@ -35,11 +37,15 @@ export function GET() {
     ...pages.map((page) =>
       item(page.title, `${siteUrl}${page.path}`, page.description),
     ),
+    ...guides.map((g) => item(g.title, `${siteUrl}/guide/${g.slug}`, g.description)),
     ...pieces.map((piece) =>
       item(
-        `${piece.rank}위 ${piece.koreanTitle} (${piece.title}) — ${piece.composer}`,
-        `${siteUrl}/#ranking`,
-        `${piece.era} · ${piece.year} · 난이도 ${piece.difficulty}. ${piece.note}`,
+        `${piece.koreanTitle} (${piece.title}) 해설 — ${piece.composer}`,
+        pieceGuides[piece.slug]
+          ? `${siteUrl}/pieces/${piece.slug}`
+          : `${siteUrl}/#ranking`,
+        pieceGuides[piece.slug]?.summary ??
+          `${piece.era} · ${piece.year} · 난이도 ${piece.difficulty}. ${piece.note}`,
       ),
     ),
   ];

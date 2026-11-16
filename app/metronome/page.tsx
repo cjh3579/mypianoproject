@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import PageHero from "../components/PageHero";
 import Metronome from "./Metronome";
 
@@ -52,6 +53,12 @@ export default function MetronomePage() {
             ))}
           </dl>
         </section>
+        <p className="mx-auto mt-10 max-w-2xl rounded-2xl border border-line bg-mist px-5 py-4 text-sm text-ink/70">
+          더 알아보기:{" "}
+          <Link href="/guide/metronome-tempo-practice" className="font-semibold text-forest hover:underline">
+            메트로놈으로 템포 올리는 법 →
+          </Link>
+        </p>
       </div>
     </main>
   );

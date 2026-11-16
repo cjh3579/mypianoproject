@@ -6,6 +6,7 @@ export const siteLinks = [
   { href: "/piano", label: "온라인 피아노" },
   { href: "/chords", label: "코드 찾기" },
   { href: "/notes", label: "연습 노트" },
+  { href: "/guide", label: "가이드" },
 ];
 
 export const operator = {

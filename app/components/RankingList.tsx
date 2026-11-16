@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { pieces, listenUrl, type Difficulty } from "../data/pieces";
 
@@ -49,9 +50,19 @@ export default function RankingList() {
                 {piece.composer} · {piece.year}
               </p>
               <h3 className="mt-1 font-display text-xl font-bold text-ink md:text-2xl">
-                {piece.title}
+                <Link href={`/pieces/${piece.slug}`} className="hover:text-forest">
+                  {piece.title}
+                </Link>
               </h3>
-              <p className="mt-1 text-sm text-ink/60">{piece.note}</p>
+              <p className="mt-1 text-sm text-ink/60">
+                {piece.note}{" "}
+                <Link
+                  href={`/pieces/${piece.slug}`}
+                  className="font-semibold whitespace-nowrap text-forest hover:underline"
+                >
+                  해설 보기 →
+                </Link>
+              </p>
             </div>
 
             <div className="col-span-2 flex flex-wrap items-center gap-2 md:col-span-1 md:flex-col md:items-end">
