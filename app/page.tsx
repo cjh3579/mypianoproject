@@ -57,9 +57,9 @@ export default function Home() {
       >
         <div className="mx-auto max-w-6xl">
           <SectionHeading
-            eyebrow="Top 5 Ranking"
-            title="가장 사랑받는 피아노 명곡"
-            description="시대를 넘어 전 세계인의 마음을 울린 다섯 곡을 난이도별로 살펴보세요."
+            eyebrow="Piano Favorites"
+            title="장르별 인기 피아노곡"
+            description="클래식부터 재즈, 뉴에이지, 애니 OST, K-POP, J-POP까지. 피아노로 많이 연주되는 곡을 장르별로 살펴보세요."
           />
           <RankingList />
         </div>
@@ -70,7 +70,7 @@ export default function Home() {
           <SectionHeading
             eyebrow="Composers"
             title="명곡 뒤의 작곡가들"
-            description="고전주의부터 현대까지, 피아노 음악의 역사를 만든 이름들."
+            description="바로크부터 현대까지, 피아노 음악의 역사를 만든 이름들."
           />
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {composers.map((c) => (

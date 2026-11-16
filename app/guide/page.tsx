@@ -54,7 +54,7 @@ export default function GuideIndexPage() {
                 >
                   <span className="min-w-0">
                     <span className="block text-xs font-medium text-ink/50">
-                      {p.composer} · {p.year} · {p.era}
+                      {p.genre} · {p.composer} · {p.year}
                     </span>
                     <span className="mt-1 block font-display text-lg font-bold text-ink">
                       {p.koreanTitle}

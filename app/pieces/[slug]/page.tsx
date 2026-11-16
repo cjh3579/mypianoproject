@@ -41,10 +41,11 @@ export default async function PiecePage({ params }: PageProps<"/pieces/[slug]">)
   const composer = composers.find((c) => c.name === piece.composer);
   const others = pieces.filter((p) => p.slug !== piece.slug && pieceGuides[p.slug]);
 
+  const isPop = piece.genre === "K-POP" || piece.genre === "J-POP";
   const facts = [
-    ["작곡가", piece.composer],
-    ["작곡 연도", piece.year],
-    ["시대", piece.era],
+    [isPop ? "아티스트" : "작곡가", piece.composer],
+    [isPop ? "발표 연도" : "작곡 연도", piece.year],
+    piece.genre === "클래식" ? ["시대", piece.era] : ["장르", piece.genre],
     ["연주 시간", `약 ${piece.duration}`],
     ["난이도", piece.difficulty],
   ];
