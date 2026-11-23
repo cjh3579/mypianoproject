@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import PianoKeyboard from "../components/PianoKeyboard";
@@ -198,6 +199,12 @@ export default function ChordFinder() {
         </div>
         <p className="mt-2 text-xs text-ink/40">
           노란 건반이 구성음입니다. 건반을 직접 눌러 소리를 확인할 수도 있어요.
+        </p>
+        <p className="mt-1 text-xs text-ink/50">
+          반대로 건반을 눌러서 코드 이름을 찾고 싶다면{" "}
+          <Link href="/piano" className="font-semibold text-forest hover:underline">
+            온라인 피아노 →
+          </Link>
         </p>
 
         <div className="mt-6 border-t border-line pt-5">

@@ -15,6 +15,7 @@ import {
   type Song,
 } from "../lib/store";
 import { formatDuration, saveRecording } from "../lib/recordings";
+import { isStrongBeat, metronome, MIN_BPM, MAX_BPM, useMetronome } from "../lib/metronome";
 
 const MAX_RECORD_MS = 10 * 60 * 1000;
 
@@ -153,8 +154,27 @@ function Bar({ timer, song }: { timer: ActiveTimer; song: Song }) {
     return () => clearTimeout(id);
   }, [message]);
 
+  // ── 메트로놈 (메트로놈 페이지와 같은 소리를 함께 쓴다) ──
+  const metro = useMetronome();
+  const toggleMetronome = () => {
+    if (metro.running) return metronome.stop();
+    // 연습 템포가 있으면 그 템포로, 없으면 메트로놈의 마지막 템포로 시작하고 연습에도 적어 둔다
+    const bpm = timer.bpm && timer.bpm >= MIN_BPM && timer.bpm <= MAX_BPM ? timer.bpm : metro.bpm;
+    metronome.set({ bpm });
+    if (timer.bpm !== bpm) actions.updateTimer({ bpm });
+    void metronome.start();
+  };
+  // 연습이 끝나 바가 사라지면 메트로놈도 멈춘다
+  useEffect(() => () => metronome.stop(), []);
+
+  const pause = () => {
+    actions.pauseTimer();
+    metronome.stop();
+  };
+
   const openFinish = () => {
     stopRecording();
+    metronome.stop();
     setFinishing({ resume: running });
     actions.pauseTimer();
   };
@@ -213,29 +233,54 @@ function Bar({ timer, song }: { timer: ActiveTimer; song: Song }) {
             {formatClock(elapsed)}
           </p>
 
-          <label className="flex items-center gap-1.5 text-xs text-ink/50">
-            템포
-            <input
-              type="number"
-              inputMode="numeric"
-              min={20}
-              max={300}
-              value={timer.bpm ?? ""}
-              placeholder="—"
-              onChange={(e) => {
-                const v = parseInt(e.target.value, 10);
-                actions.updateTimer({ bpm: Number.isFinite(v) && v > 0 ? v : undefined });
-              }}
-              className="w-16 rounded-md border border-line px-2 py-1.5 text-sm font-semibold text-ink outline-none focus:border-forest"
-            />
-            <Link href="/metronome" className="text-forest hover:underline" title="메트로놈 열기">
-              ♩
+          <div className="flex items-center gap-1.5 text-xs text-ink/50">
+            <label className="flex items-center gap-1.5">
+              템포
+              <input
+                type="number"
+                inputMode="numeric"
+                min={20}
+                max={300}
+                value={timer.bpm ?? ""}
+                placeholder="—"
+                onChange={(e) => {
+                  const v = parseInt(e.target.value, 10);
+                  const bpm = Number.isFinite(v) && v > 0 ? v : undefined;
+                  actions.updateTimer({ bpm });
+                  // 입력하는 도중의 값(예: 92를 치다 만 9)으로 박자가 튀지 않도록 범위 안일 때만 반영
+                  if (metro.running && bpm && bpm >= MIN_BPM && bpm <= MAX_BPM) metronome.set({ bpm });
+                }}
+                className="w-16 rounded-md border border-line px-2 py-1.5 text-sm font-semibold text-ink outline-none focus:border-forest"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={toggleMetronome}
+              aria-pressed={metro.running}
+              aria-label={metro.running ? "메트로놈 끄기" : "메트로놈 켜기"}
+              title={metro.running ? "메트로놈 끄기" : "이 템포로 메트로놈 켜기"}
+              className={`flex h-8 min-w-12 items-center justify-center gap-1 rounded-md px-2 text-sm font-semibold tabular-nums transition-colors ${
+                metro.running
+                  ? metro.beat >= 0 && isStrongBeat(metro.beat, metro.beats)
+                    ? "bg-forest text-white"
+                    : "bg-forest-light text-white"
+                  : "border border-line text-forest hover:border-forest"
+              }`}
+            >
+              ♩{metro.running && metro.beat >= 0 && <span className="text-xs">{metro.beat + 1}</span>}
+            </button>
+            <Link
+              href={timer.bpm ? `/metronome?bpm=${timer.bpm}` : "/metronome"}
+              className="text-ink/40 hover:text-forest hover:underline"
+              title="박자·박 분할·소리 크기 설정"
+            >
+              설정
             </Link>
-          </label>
+          </div>
 
           <div className="flex items-center gap-2">
             <button
-              onClick={running ? actions.pauseTimer : actions.resumeTimer}
+              onClick={running ? pause : actions.resumeTimer}
               className={ctrl}
               aria-label={running ? "일시정지" : "이어서"}
             >

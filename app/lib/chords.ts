@@ -213,6 +213,73 @@ export function progressionsFor(root: Spelling, type: ChordType): Progression[] 
   }
 }
 
+// ── 누른 음으로 코드 이름 찾기 ──
+
+const intervalFullNames = [
+  "완전1도", "단2도", "장2도", "단3도", "장3도", "완전4도",
+  "증4도(감5도)", "완전5도", "단6도", "장6도", "단7도", "장7도",
+];
+
+/** 이 단조 계열 코드는 D♭·A♭보다 C♯·G♯로 더 많이 부른다 (C♯m, G♯m) */
+const sharpMinorTypes = new Set(["m", "m7", "m7b5", "dim"]);
+
+export type ChordMatch = {
+  /** 전위를 포함한 이름 (예: "C/E") */
+  display: string;
+  typeName: string;
+  /** /chords 주소에 쓰는 값 */
+  rootToken: string;
+  typeId: string;
+  inversion: number;
+};
+
+export type Identified =
+  | { kind: "chord"; matches: ChordMatch[] }
+  | { kind: "interval"; name: string }
+  | { kind: "unknown" };
+
+/**
+ * 누른 음(MIDI 번호)들이 어떤 코드인지 찾는다. 음이 2개 미만이면 null.
+ * 같은 음으로 여러 이름이 가능하면(C6 = Am7/C) 가장 낮은 음이 근음인 이름을 앞에 둔다.
+ */
+export function identifyChord(midis: Iterable<number>): Identified | null {
+  const sorted = [...new Set(midis)].sort((a, b) => a - b);
+  const pcs = new Set(sorted.map((m) => m % 12));
+  if (pcs.size < 2) return null;
+  const bassPc = sorted[0] % 12;
+
+  if (pcs.size === 2) {
+    const other = [...pcs].find((p) => p !== bassPc)!;
+    return { kind: "interval", name: intervalFullNames[(other - bassPc + 12) % 12] };
+  }
+
+  const matches: ChordMatch[] = [];
+  for (const r of roots) {
+    if (!pcs.has(r.pc)) continue;
+    for (const type of chordTypes) {
+      const tpcs = type.intervals.map((iv) => (r.pc + iv[1]) % 12);
+      if (tpcs.length !== pcs.size || !tpcs.every((p) => pcs.has(p))) continue;
+      const root = r.alt && sharpMinorTypes.has(type.id) && (r.pc === 1 || r.pc === 8) ? r.alt : r.main;
+      const inversion = tpcs.indexOf(bassPc);
+      const symbol = spellingName(root) + type.suffix;
+      matches.push({
+        display: inversion ? `${symbol}/${spell(root, type.intervals[inversion])}` : symbol,
+        typeName: type.name,
+        rootToken: rootToken(root),
+        typeId: type.id,
+        inversion,
+      });
+    }
+  }
+  if (matches.length === 0) return { kind: "unknown" };
+  matches.sort((a, b) => (a.inversion === 0 ? 0 : 1) - (b.inversion === 0 ? 0 : 1));
+  return { kind: "chord", matches };
+}
+
+/** 찾은 코드를 코드 찾기 페이지 주소로 */
+export const chordHref = (m: ChordMatch) =>
+  `/chords?root=${encodeURIComponent(m.rootToken)}&type=${m.typeId}${m.inversion ? `&inv=${m.inversion}` : ""}`;
+
 /**
  * 실제 구성음(낮은 음부터) 사이의 간격으로 기본 운지를 정한다.
  * 전위하면 간격이 바뀌므로 운지도 함께 바뀐다.
