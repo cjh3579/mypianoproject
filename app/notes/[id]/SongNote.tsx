@@ -129,6 +129,7 @@ function Note({ id }: { id: string }) {
             </button>
           ))}
         </div>
+        <p className="mt-2 text-xs text-ink/45">곡 전체가 얼마나 손에 익었는지 직접 골라 두는 표시예요.</p>
       </div>
 
       {/* 요약 */}
@@ -141,7 +142,7 @@ function Note({ id }: { id: string }) {
         </dl>
         <div className={card}>
           <div className="flex items-baseline justify-between">
-            <p className="text-xs text-ink/50">템포</p>
+            <p className="text-xs text-ink/50">템포 (최근 기록 / 목표)</p>
             <TargetEditor song={song} />
           </div>
           <p className="mt-1 text-2xl font-bold text-ink tabular-nums">
@@ -300,9 +301,12 @@ function SectionsPanel({ song, sessions }: { song: Song; sessions: Session[] }) 
         )}
       </div>
       {sections.length > 0 && (
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-mist">
-          <div className="h-full bg-forest-light transition-all" style={{ width: `${(done / sections.length) * 100}%` }} />
-        </div>
+        <>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-mist">
+            <div className="h-full bg-forest-light transition-all" style={{ width: `${(done / sections.length) * 100}%` }} />
+          </div>
+          <p className="mt-2 text-xs text-ink/45">상태 칩을 누르면 시작 전 → 연습 중 → 완료로 바뀌어요.</p>
+        </>
       )}
 
       {sections.length === 0 ? (

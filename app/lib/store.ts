@@ -16,7 +16,10 @@ export const genres = [
 /** 기본 장르 또는 사용자가 직접 입력한 장르 */
 export type Genre = string;
 
-export const isPresetGenre = (g: string) => (genres as readonly string[]).includes(g);
+/** 곡 소개(pieces)의 장르 이름을 연습 노트 장르로 바꾼다 */
+export const toNoteGenre = (g: string) => (g === "애니 OST" ? "OST" : g);
+
+export const isPresetGenre =(g: string) => (genres as readonly string[]).includes(g);
 
 /** 장르 정렬: 기본 장르는 목록 순서대로, 직접 입력한 장르는 그 뒤에 가나다순 */
 export function compareGenres(a: string, b: string) {
@@ -92,7 +95,13 @@ export type ActiveTimer = {
   accumulated: number;
 };
 
-type State = { songs: Song[]; sessions: Session[]; timer?: ActiveTimer | null };
+type State = {
+  songs: Song[];
+  sessions: Session[];
+  timer?: ActiveTimer | null;
+  /** 연습 노트 첫 화면의 사용 안내를 닫았는지 */
+  guideHidden?: boolean;
+};
 
 const seedSongs: Song[] = [
   {
@@ -230,6 +239,7 @@ export const actions = {
     setState((s) => mapSong(s, id, (song) => ({ ...song, ...patch }))),
   removeSong: (id: string) =>
     setState((s) => ({
+      ...s,
       songs: s.songs.filter((song) => song.id !== id),
       sessions: s.sessions.filter((x) => x.songId !== id),
       timer: s.timer?.songId === id ? null : s.timer,
@@ -322,6 +332,8 @@ export const actions = {
         ],
       };
     }),
+
+  hideGuide: () => setState((s) => ({ ...s, guideHidden: true })),
 
   /** 처음 들어 있던 예시 곡 중 연습 기록이 없는 곡만 지운다 */
   removeUnusedSampleSongs: () =>

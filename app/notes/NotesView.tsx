@@ -11,6 +11,7 @@ import {
   useHydrated,
   useStore,
 } from "../lib/store";
+import NotesGuide from "./NotesGuide";
 import PracticeHeatmap from "./PracticeHeatmap";
 import SongBoard from "./SongBoard";
 import StatsPanel from "./StatsPanel";
@@ -38,6 +39,7 @@ function Notes() {
 
   return (
     <div className="space-y-10">
+      <NotesGuide />
       <div className="grid gap-4 rounded-2xl border border-line bg-white p-5 md:grid-cols-[auto_1fr] md:gap-10 md:p-6">
         <dl className="grid grid-cols-3 gap-4 md:grid-cols-1 md:gap-3 md:border-r md:border-line md:pr-10">
           <Tile label="오늘" value={formatMinutes(sum(today))} />
