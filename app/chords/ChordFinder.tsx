@@ -38,19 +38,23 @@ export default function ChordFinder() {
   const router = useRouter();
   const params = useSearchParams();
 
-  // 선택 상태는 주소(?root=C&type=maj7)가 기준이라 그대로 공유할 수 있다
+  // 선택 상태는 주소(?root=C&type=maj7&inv=1)가 기준이라 그대로 공유할 수 있다
   const root = parseRoot(params.get("root"));
   const type = findType(params.get("type"));
-  const [inversion, setInversion] = useState(0);
-  const inv = Math.min(inversion, type.intervals.length - 1);
+  const invParam = parseInt(params.get("inv") ?? "", 10);
+  const inv = Math.min(Math.max(Number.isFinite(invParam) ? invParam : 0, 0), type.intervals.length - 1);
 
   const chord = useMemo(() => buildChord(root, type, inv), [root, type, inv]);
   const alt = enharmonic(root);
 
-  const select = (next: { root?: string; type?: string }) => {
+  const select = (next: { root?: string; type?: string; inv?: number }) => {
     const q = new URLSearchParams(params.toString());
     if (next.root) q.set("root", next.root);
     if (next.type) q.set("type", next.type);
+    if (next.inv !== undefined) {
+      if (next.inv > 0) q.set("inv", String(next.inv));
+      else q.delete("inv");
+    }
     router.replace(`/chords?${q}`, { scroll: false });
   };
 
@@ -102,7 +106,7 @@ export default function ChordFinder() {
     [chord],
   );
 
-  const finger = fingering(chord.notes.length);
+  const finger = fingering(chord.notes);
   const progressions = progressionsFor(root, type);
   const currentPc = rootPc(root);
 
@@ -202,7 +206,7 @@ export default function ChordFinder() {
             {type.intervals.map((_, i) => (
               <button
                 key={i}
-                onClick={() => setInversion(i)}
+                onClick={() => select({ inv: i })}
                 aria-pressed={i === inv}
                 className={chip(i === inv)}
               >
@@ -242,7 +246,9 @@ export default function ChordFinder() {
         </section>
 
         <section className="rounded-2xl border border-line bg-white p-5 md:p-6">
-          <h3 className="text-lg font-bold text-ink">추천 운지법</h3>
+          <h3 className="text-lg font-bold text-ink">
+            추천 운지법 <span className="text-sm font-medium text-ink/50">· {inversionLabels[inv]}</span>
+          </h3>
           <dl className="mt-3 space-y-3 text-sm">
             <div>
               <dt className="text-xs font-semibold text-ink/50">오른손</dt>
@@ -254,8 +260,8 @@ export default function ChordFinder() {
             </div>
           </dl>
           <p className="mt-3 text-xs leading-5 text-ink/50">
-            1은 엄지, 5는 새끼손가락입니다. 일반적인 기본 운지이며, 곡의 흐름에
-            따라 달라질 수 있습니다.
+            1은 엄지, 5는 새끼손가락입니다. 낮은 음부터 순서대로이며, 전위를 바꾸면
+            운지도 바뀝니다. 일반적인 기본 운지이고 곡의 흐름에 따라 달라질 수 있습니다.
           </p>
 
           {progressions.length > 0 && (

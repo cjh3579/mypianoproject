@@ -213,8 +213,26 @@ export function progressionsFor(root: Spelling, type: ChordType): Progression[] 
   }
 }
 
-export function fingering(noteCount: number) {
-  return noteCount === 3
-    ? { right: "1 – 3 – 5", left: "5 – 3 – 1" }
-    : { right: "1 – 2 – 3 – 5 (손이 작다면 1 – 2 – 4 – 5)", left: "5 – 3 – 2 – 1" };
+/**
+ * 실제 구성음(낮은 음부터) 사이의 간격으로 기본 운지를 정한다.
+ * 전위하면 간격이 바뀌므로 운지도 함께 바뀐다.
+ * - 3화음: 위(왼손은 아래) 간격이 4도 이상이면 가운데를 2번, 2도면 4번, 그 밖엔 3번
+ *   → 원위치 1-3-5 / 1전위 1-2-5 / 2전위 오른손 1-3-5·왼손 5-2-1
+ * - 4화음: 붙어 있는 두 음(2도)이 맨 위(왼손은 맨 아래)에 있으면 4번 손가락을 쓴다
+ */
+export function fingering(notes: readonly ChordNote[]) {
+  const midi = notes.map((n) => n.midi).sort((a, b) => a - b);
+  const gaps = midi.slice(1).map((m, i) => m - midi[i]);
+  const top = gaps[gaps.length - 1];
+  const bottom = gaps[0];
+  const join = (f: number[]) => f.join(" – ");
+
+  if (midi.length === 3) {
+    const mid = (gap: number) => (gap >= 5 ? 2 : gap <= 2 ? 4 : 3);
+    return { right: join([1, mid(top), 5]), left: join([5, mid(bottom), 1]) };
+  }
+  return {
+    right: join(top <= 2 ? [1, 2, 4, 5] : [1, 2, 3, 5]),
+    left: join(bottom <= 2 ? [5, 4, 2, 1] : [5, 3, 2, 1]),
+  };
 }

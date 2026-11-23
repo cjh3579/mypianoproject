@@ -1,10 +1,39 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useHydrated } from "../lib/store";
 
 const MIN_BPM = 30;
 const MAX_BPM = 240;
 const beatOptions = [2, 3, 4, 6] as const;
+const SETTINGS_KEY = "pianote:metronome";
+
+type Settings = { bpm: number; beats: number; sub: number; volume: number };
+const defaults: Settings = { bpm: 100, beats: 4, sub: 1, volume: 0.8 };
+
+/** 마지막 설정을 불러온다. 주소에 ?bpm=이 있으면 그 템포가 우선한다 (브라우저에서만 호출) */
+function loadSettings(): Settings {
+  let saved: Partial<Settings> = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") ?? {};
+  } catch {
+    // 저장소를 못 쓰면 기본값으로 시작
+  }
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+  const urlBpm = parseInt(new URLSearchParams(window.location.search).get("bpm") ?? "", 10);
+  const beats = num(saved.beats);
+  const sub = num(saved.sub);
+  const volume = num(saved.volume);
+  return {
+    bpm: clamp(Number.isFinite(urlBpm) ? urlBpm : (num(saved.bpm) ?? defaults.bpm)),
+    beats: beats && (beatOptions as readonly number[]).includes(beats) ? beats : defaults.beats,
+    sub: sub && subdivisions.some((o) => o.value === sub) ? sub : defaults.sub,
+    volume: volume !== undefined ? Math.min(1, Math.max(0, volume)) : defaults.volume,
+  };
+}
+
+/** 6박(6/8)은 1박과 4박에 강세 */
+const isStrong = (index: number, beats: number) => index === 0 || (beats === 6 && index === 3);
 const subdivisions = [
   { value: 1, label: "4분음표" },
   { value: 2, label: "8분음표" },
@@ -34,12 +63,30 @@ const clamp = (n: number) => Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(n)))
 const btn =
   "rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink/70 transition-colors hover:border-ink/30 hover:text-ink";
 
+/** 저장된 설정을 읽어야 하므로 브라우저에서 준비된 뒤에 그린다 (100 → 92 깜빡임 방지) */
 export default function Metronome() {
-  const [bpm, setBpm] = useState(100);
-  const [beats, setBeats] = useState<number>(4);
-  const [sub, setSub] = useState<number>(1);
-  const [volume, setVolume] = useState(0.8);
+  if (!useHydrated()) {
+    return <div className="mx-auto h-[640px] max-w-xl animate-pulse rounded-2xl bg-mist" />;
+  }
+  return <MetronomePanel />;
+}
+
+function MetronomePanel() {
+  const [initial] = useState(loadSettings);
+  const [bpm, setBpm] = useState(initial.bpm);
+  const [beats, setBeats] = useState<number>(initial.beats);
+  const [sub, setSub] = useState<number>(initial.sub);
+  const [volume, setVolume] = useState(initial.volume);
   const [running, setRunning] = useState(false);
+
+  // 바꿀 때마다 저장해서 다음에 들어와도 같은 설정으로 시작한다
+  useEffect(() => {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ bpm, beats, sub, volume }));
+    } catch {
+      // 저장소가 막혀 있어도 메트로놈은 그대로 쓸 수 있다
+    }
+  }, [bpm, beats, sub, volume]);
   const [current, setCurrent] = useState(-1);
 
   const bpmRef = useRef(bpm);
@@ -66,11 +113,14 @@ export default function Metronome() {
     if (masterRef.current) masterRef.current.gain.value = volume;
   }, [volume]);
 
-  const click = useCallback((ctx: AudioContext, time: number, level: "accent" | "beat" | "sub") => {
+  type Level = "accent" | "second" | "beat" | "sub";
+  const click = useCallback((ctx: AudioContext, time: number, level: Level) => {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.frequency.value = level === "accent" ? 1568 : 1046;
-    const peak = level === "accent" ? 0.9 : level === "beat" ? 0.55 : 0.25;
+    // 첫 박이 가장 높고 크게, 6박의 4박째는 그보다 조금 낮고 작게
+    osc.frequency.value = level === "accent" ? 1568 : level === "second" ? 1319 : 1046;
+    const peak =
+      level === "accent" ? 0.9 : level === "second" ? 0.75 : level === "beat" ? 0.55 : 0.25;
     gain.gain.setValueAtTime(0.0001, time);
     gain.gain.exponentialRampToValueAtTime(peak, time + 0.002);
     gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.06);
@@ -88,7 +138,17 @@ export default function Metronome() {
       const subIndex = tick % perBeat;
       const index = Math.floor(tick / perBeat) % beatsRef.current;
       const when = nextTimeRef.current;
-      click(ctx, when, subIndex > 0 ? "sub" : index === 0 ? "accent" : "beat");
+      click(
+        ctx,
+        when,
+        subIndex > 0
+          ? "sub"
+          : index === 0
+            ? "accent"
+            : isStrong(index, beatsRef.current)
+              ? "second"
+              : "beat",
+      );
       if (subIndex === 0) {
         const delay = Math.max(0, (when - ctx.currentTime) * 1000);
         flashRef.current.push(setTimeout(() => setCurrent(index), delay));
@@ -221,10 +281,12 @@ export default function Metronome() {
             key={i}
             className={`h-5 w-5 rounded-full transition-colors duration-75 ${
               current === i
-                ? i === 0
+                ? isStrong(i, beats)
                   ? "bg-forest"
                   : "bg-forest-light"
-                : "bg-mist ring-1 ring-line"
+                : isStrong(i, beats)
+                  ? "bg-mist ring-2 ring-forest/30"
+                  : "bg-mist ring-1 ring-line"
             }`}
           />
         ))}
