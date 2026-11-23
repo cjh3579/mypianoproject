@@ -41,6 +41,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${notoSansKr.variable} ${playfair.variable} h-full antialiased`}
     >
       <head>
+        {/* Google 태그 (GTM-56DDZT8B) */}
+        <script
+          async
+          src="https://www.googletagmanager.com/gtm.js?id=GTM-56DDZT8B"
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`,
+          }}
+        />
         <script
           async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4562335731719223"
