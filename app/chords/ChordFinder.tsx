@@ -266,6 +266,7 @@ export default function ChordFinder() {
               <dd className="mt-1 text-lg font-bold text-ink">{finger.left}</dd>
             </div>
           </dl>
+          {finger.note && <p className="mt-3 text-sm leading-6 text-ink/70">{finger.note}</p>}
           <p className="mt-3 text-xs leading-5 text-ink/50">
             1은 엄지, 5는 새끼손가락입니다. 낮은 음부터 순서대로이며, 전위를 바꾸면
             운지도 바뀝니다. 일반적인 기본 운지이고 곡의 흐름에 따라 달라질 수 있습니다.

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PianoKeyboard from "../components/PianoKeyboard";
-import { chordHref, identifyChord, inversionLabels, type Identified } from "../lib/chords";
+import { chordHref, chordTypes, identifyChord, inversionLabels, type Identified } from "../lib/chords";
 import { noteLabel, playNote } from "../lib/pianoAudio";
 
 const MIN_OCTAVE = 1;
@@ -267,7 +267,7 @@ function ChordResult({ chord, empty }: { chord: Identified | null; empty: string
   if (chord.kind === "unknown") {
     return (
       <p className="mt-0.5 text-sm text-ink/60">
-        기본 코드 12종 중에 맞는 코드가 없어요.
+        기본 코드 {chordTypes.length}종 중에 맞는 코드가 없어요.
       </p>
     );
   }

@@ -95,6 +95,11 @@ export const chordTypes: ChordType[] = [
     usage: "마이너 화음에 단7도를 더한 코드입니다. 마이너보다 덜 무겁고 부드러워서 발라드와 재즈에서 자주 쓰입니다.",
   },
   {
+    id: "mMaj7", suffix: "mMaj7", name: "마이너 메이저 7", intervals: [...MIN, [7, 11]],
+    feel: "어둡고 긴장감 있는 소리",
+    usage: "마이너 화음에 장7도를 더한 코드입니다. 영화음악과 재즈에서 미스터리하거나 서늘한 분위기를 낼 때 쓰이고, 단조에서 Cm → CmMaj7 → Cm7처럼 한 음씩 내려가는 진행에 자주 나옵니다.",
+  },
+  {
     id: "m7b5", suffix: "m7♭5", name: "하프 디미니시", intervals: [[1, 0], [3, 3], [5, 6], [7, 10]],
     feel: "불안하고 몽환적인 소리",
     usage: "마이너 7 코드의 5음을 반음 내린 코드입니다. 단조의 ii 코드로 자주 나오며 V7 코드로 이어지는 진행에 쓰입니다.",
@@ -103,6 +108,11 @@ export const chordTypes: ChordType[] = [
     id: "dim", suffix: "dim", name: "디미니시", intervals: [[1, 0], [3, 3], [5, 6]],
     feel: "긴장되고 불안정한 소리",
     usage: "단3도를 두 번 쌓은 화음입니다. 코드와 코드 사이를 이어주는 경과 화음으로 자주 쓰입니다.",
+  },
+  {
+    id: "dim7", suffix: "dim7", name: "디미니시 7", intervals: [[1, 0], [3, 3], [5, 6], [7, 9]],
+    feel: "극적이고 불안한 소리",
+    usage: "단3도를 세 번 쌓아 옥타브를 똑같이 나눈 코드입니다. 클래식에서 극적인 순간이나 조를 바꿀 때 아주 많이 쓰이고, 어느 음을 근음으로 봐도 같은 모양이라 이름이 여러 개입니다(Cdim7 = E♭dim7 = G♭dim7 = Adim7).",
   },
   {
     id: "aug", suffix: "aug", name: "오그멘티드", intervals: [[1, 0], [3, 4], [5, 8]],
@@ -120,14 +130,29 @@ export const chordTypes: ChordType[] = [
     usage: "3음 대신 4음을 넣은 코드입니다. 다음에 같은 근음의 메이저 코드로 풀리는 경우가 많아서 도입부나 전환에 쓰입니다.",
   },
   {
+    id: "7sus4", suffix: "7sus4", name: "7 서스 4", intervals: [[1, 0], [4, 5], [5, 7], [7, 10]],
+    feel: "떠 있다가 풀리는 소리",
+    usage: "sus4 코드에 단7도를 더한 코드입니다. G7sus4 → G7 → C처럼 도미넌트 7 앞에서 긴장을 한 번 더 미뤄 주며, 팝과 가스펠, 퓨전 재즈에서 많이 쓰입니다.",
+  },
+  {
     id: "6", suffix: "6", name: "6 코드", intervals: [...MAJ, [6, 9]],
     feel: "편안하고 고전적인 소리",
     usage: "메이저 화음에 장6도를 더한 코드입니다. 맑고 안정적이어서 옛 팝이나 재즈의 마무리 코드로 쓰입니다.",
   },
   {
+    id: "m6", suffix: "m6", name: "마이너 6", intervals: [...MIN, [6, 9]],
+    feel: "쓸쓸하고 세련된 소리",
+    usage: "마이너 화음에 장6도를 더한 코드입니다. 보사노바와 재즈, 탱고에서 단조의 으뜸 코드로 즐겨 쓰입니다. 구성음이 하프 디미니시와 같아서 Cm6는 Am7♭5/C로 부르기도 합니다.",
+  },
+  {
     id: "add9", suffix: "add9", name: "애드 9", intervals: [...MAJ, [9, 14]],
     feel: "반짝이고 넓은 소리",
     usage: "메이저 화음에 9음을 더한 코드입니다. 7음 없이 화려한 느낌만 더해서 팝, 뉴에이지에서 인기가 많습니다.",
+  },
+  {
+    id: "9", suffix: "9", name: "도미넌트 9", intervals: [...MAJ, [7, 10], [9, 14]],
+    feel: "풍성하고 그루브 있는 소리",
+    usage: "도미넌트 7 코드에 9음을 더한 코드입니다. 펑크, 블루스, 재즈에서 V7 대신 자주 쓰이며, 다섯 음이라 보통 왼손이 근음을 맡고 오른손이 나머지를 나눠 칩니다.",
   },
 ];
 
@@ -168,9 +193,12 @@ export function buildChord(root: Spelling, type: ChordType, inversion: number): 
     .map((iv, i) => ({
       midi: base + iv[1] + (i < inv ? 12 : 0),
       name: spell(root, iv),
-      interval: intervalNames[iv[1]],
+      // dim7의 7음은 반음 9개지만 장6도가 아니라 감7도다
+      interval: iv[0] === 7 && iv[1] === 9 ? "감7도" : intervalNames[iv[1]],
     }))
     .sort((a, b) => a.midi - b.midi);
+  // 9코드처럼 넓은 화음의 높은 전위가 화면 건반(C6)을 넘으면 한 옥타브 내려 그린다
+  if (notes[notes.length - 1].midi > 84) notes.forEach((n) => (n.midi -= 12));
   const symbol = spellingName(root) + type.suffix;
   return {
     symbol,
@@ -180,7 +208,7 @@ export function buildChord(root: Spelling, type: ChordType, inversion: number): 
   };
 }
 
-export const inversionLabels = ["원위치", "1전위", "2전위", "3전위"];
+export const inversionLabels = ["원위치", "1전위", "2전위", "3전위", "4전위"];
 
 /** 근음에서 (degree, semitones)만큼 떨어진 음 위에 suffix를 붙인 코드 이름 */
 const nameAt = (root: Spelling, iv: Interval, suffix: string) => spell(root, iv) + suffix;
@@ -221,7 +249,7 @@ const intervalFullNames = [
 ];
 
 /** 이 단조 계열 코드는 D♭·A♭보다 C♯·G♯로 더 많이 부른다 (C♯m, G♯m) */
-const sharpMinorTypes = new Set(["m", "m7", "m7b5", "dim"]);
+const sharpMinorTypes = new Set(["m", "m6", "m7", "mMaj7", "m7b5", "dim", "dim7"]);
 
 export type ChordMatch = {
   /** 전위를 포함한 이름 (예: "C/E") */
@@ -287,7 +315,7 @@ export const chordHref = (m: ChordMatch) =>
  *   → 원위치 1-3-5 / 1전위 1-2-5 / 2전위 오른손 1-3-5·왼손 5-2-1
  * - 4화음: 붙어 있는 두 음(2도)이 맨 위(왼손은 맨 아래)에 있으면 4번 손가락을 쓴다
  */
-export function fingering(notes: readonly ChordNote[]) {
+export function fingering(notes: readonly ChordNote[]): { right: string; left: string; note?: string } {
   const midi = notes.map((n) => n.midi).sort((a, b) => a - b);
   const gaps = midi.slice(1).map((m, i) => m - midi[i]);
   const top = gaps[gaps.length - 1];
@@ -297,6 +325,13 @@ export function fingering(notes: readonly ChordNote[]) {
   if (midi.length === 3) {
     const mid = (gap: number) => (gap >= 5 ? 2 : gap <= 2 ? 4 : 3);
     return { right: join([1, mid(top), 5]), left: join([5, mid(bottom), 1]) };
+  }
+  if (midi.length >= 5) {
+    return {
+      right: join([1, 2, 3, 4, 5]),
+      left: join([5, 4, 3, 2, 1]),
+      note: "다섯 음은 한 손에 넓게 걸치므로, 보통 왼손이 근음을 치고 오른손이 나머지 네 음을 나눠 칩니다.",
+    };
   }
   return {
     right: join(top <= 2 ? [1, 2, 4, 5] : [1, 2, 3, 5]),

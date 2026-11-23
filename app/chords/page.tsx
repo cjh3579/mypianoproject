@@ -9,7 +9,7 @@ import { buildChord, findType, rootToken, roots } from "../lib/chords";
 export const metadata: Metadata = {
   title: "피아노 코드 찾기 — Pianote",
   description:
-    "근음과 코드 종류를 고르면 피아노 건반에 구성음이 표시되고 소리를 들을 수 있습니다. 메이저, 마이너, 7th, sus, dim, aug 코드의 구성음과 전위, 운지법을 확인하세요.",
+    "근음과 코드 종류를 고르면 피아노 건반에 구성음이 표시되고 소리를 들을 수 있습니다. 메이저, 마이너, 7th, 9th, 6th, sus, dim7, aug 코드의 구성음과 전위, 운지법을 확인하세요.",
   alternates: { canonical: "/chords" },
 };
 

@@ -167,6 +167,34 @@ function Bar({ timer, song }: { timer: ActiveTimer; song: Song }) {
   // 연습이 끝나 바가 사라지면 메트로놈도 멈춘다
   useEffect(() => () => metronome.stop(), []);
 
+  // ── 화면 꺼짐 방지 ──
+  // 보면대에 태블릿을 올려 두고 연습할 때 화면이 꺼지면 메트로놈·녹음이 멈추므로,
+  // 타이머가 도는 동안만 화면을 켜 둔다. 다른 앱으로 갔다 오면 브라우저가 풀어 버리므로 다시 잡는다.
+  useEffect(() => {
+    if (!running || !("wakeLock" in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    let cancelled = false;
+    const acquire = async () => {
+      try {
+        const next = await navigator.wakeLock.request("screen");
+        if (cancelled) void next.release();
+        else lock = next;
+      } catch {
+        // 배터리 절약 모드 등으로 거부되면 그냥 평소처럼 둔다
+      }
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void acquire();
+    };
+    void acquire();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      void lock?.release();
+    };
+  }, [running]);
+
   const pause = () => {
     actions.pauseTimer();
     metronome.stop();
