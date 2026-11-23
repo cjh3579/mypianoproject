@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { genres, levels, type Genre, type Level, type Song } from "../lib/store";
+import { genres, isPresetGenre, levels, type Level, type Song } from "../lib/store";
+
+const CUSTOM = "__custom";
 
 export type Draft = Omit<Song, "id">;
 
@@ -30,6 +32,7 @@ export default function SongForm({
   onCancel: () => void;
 }) {
   const [draft, setDraft] = useState<Draft>(initial);
+  const [customGenre, setCustomGenre] = useState(!isPresetGenre(initial.genre));
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) =>
     setDraft((d) => ({ ...d, [k]: v }));
 
@@ -42,7 +45,12 @@ export default function SongForm({
         onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault();
-          onSave({ ...draft, title: draft.title.trim(), composer: draft.composer.trim() });
+          onSave({
+            ...draft,
+            title: draft.title.trim(),
+            composer: draft.composer.trim(),
+            genre: draft.genre.trim() || "기타",
+          });
         }}
         className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl sm:p-8"
       >
@@ -57,9 +65,30 @@ export default function SongForm({
             <input value={draft.composer} onChange={(e) => set("composer", e.target.value)} className={input} placeholder="예: DJ Okawari" />
           </Field>
           <Field label="장르">
-            <select value={draft.genre} onChange={(e) => set("genre", e.target.value as Genre)} className={input}>
+            <select
+              value={customGenre ? CUSTOM : draft.genre}
+              onChange={(e) => {
+                const v = e.target.value;
+                setCustomGenre(v === CUSTOM);
+                set("genre", v === CUSTOM ? "" : v);
+              }}
+              className={input}
+            >
               {genres.map((g) => <option key={g}>{g}</option>)}
+              <option value={CUSTOM}>직접 입력…</option>
             </select>
+            {customGenre && (
+              <input
+                required
+                autoFocus={!initial.genre || isPresetGenre(initial.genre)}
+                maxLength={20}
+                value={draft.genre}
+                onChange={(e) => set("genre", e.target.value)}
+                aria-label="장르 직접 입력"
+                placeholder="예: 찬송가, 동요, 게임 음악"
+                className={`${input} mt-2`}
+              />
+            )}
           </Field>
           <Field label="난이도">
             <select value={draft.level} onChange={(e) => set("level", e.target.value as Level)} className={input}>

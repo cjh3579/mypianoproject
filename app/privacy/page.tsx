@@ -8,9 +8,10 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const effective = "2026년 11월 16일";
+const effective = "2026년 11월 23일";
 
 const history = [
+  { date: "2026년 11월 23일", note: "방문 분석(Google 애널리틱스) 사용에 관한 내용 추가" },
   { date: "2026년 11월 16일", note: "광고(Google 애드센스)와 쿠키 사용에 관한 내용 추가" },
   { date: "2026년 11월 9일", note: "최초 시행" },
 ];
@@ -43,7 +44,7 @@ const sections: Section[] = [
       "Google을 비롯한 제3자 광고 업체는 쿠키를 사용하여 이용자가 Pianote 또는 다른 웹사이트를 방문한 기록을 바탕으로 광고를 게재합니다.",
       "Google은 광고 쿠키를 사용하여 Google과 그 파트너가 Pianote 및 인터넷의 다른 사이트 방문 기록을 바탕으로 이용자에게 적합한 광고를 게재할 수 있게 합니다. 이 과정에서 수집되는 정보는 Google의 방침에 따라 처리되며, 운영자는 이 정보로 개별 이용자를 식별하지 않습니다.",
       "이용자는 Google 광고 설정에서 맞춤 광고를 거부할 수 있으며, aboutads.info에서 다른 제3자 업체의 맞춤 광고 쿠키 사용도 거부할 수 있습니다. 또한 브라우저 설정에서 쿠키 저장을 차단하거나 삭제할 수 있습니다. 이 경우 맞춤 광고 대신 일반 광고가 표시될 수 있습니다.",
-      "Pianote는 현재 Google Analytics 같은 별도의 방문 분석 도구를 사용하지 않습니다. 도입하게 되면 이 방침에 먼저 반영하여 안내하겠습니다.",
+      "Pianote는 Google 애널리틱스로 방문 기록을 모읍니다. Google 애널리틱스는 쿠키를 사용해 방문한 페이지, 머문 시간, 브라우저와 기기 종류 같은 이용 통계를 수집하며, 운영자는 이를 사이트 개선을 위한 통계로만 보고 개별 이용자를 식별하지 않습니다. 수집을 원하지 않으시면 Google 애널리틱스 차단 부가기능을 설치하거나 브라우저에서 쿠키를 차단할 수 있습니다.",
     ],
     links: [
       { href: "https://adssettings.google.com", label: "Google 광고 설정 (맞춤 광고 거부)" },
@@ -53,6 +54,7 @@ const sections: Section[] = [
         label: "Google이 파트너 사이트의 정보를 사용하는 방법",
       },
       { href: "https://policies.google.com/technologies/ads", label: "Google의 광고 쿠키 사용 방식" },
+      { href: "https://tools.google.com/dlpage/gaoptout", label: "Google 애널리틱스 차단 브라우저 부가기능" },
     ],
   },
   {
@@ -93,7 +95,7 @@ export default function PrivacyPage() {
       <PageHero
         eyebrow="Privacy Policy"
         title="개인정보처리방침"
-        description={`Pianote는 이용자의 개인정보를 서버에 수집하지 않으며, 광고 게재를 위해 Google 애드센스 쿠키가 사용됩니다. 시행일: ${effective}`}
+        description={`Pianote는 이용자의 개인정보를 서버에 수집하지 않으며, 광고 게재와 방문 분석을 위해 Google 애드센스·Google 애널리틱스 쿠키가 사용됩니다. 시행일: ${effective}`}
       />
       <div className="mx-auto max-w-3xl px-6 py-12 md:px-10">
         <div className="space-y-10">

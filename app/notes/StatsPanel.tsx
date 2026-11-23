@@ -7,7 +7,6 @@ import {
   dateKey,
   daysAgo,
   formatMinutes,
-  genres,
   practiceStreak,
   statuses,
   statusStyle,
@@ -70,12 +69,16 @@ export default function StatsPanel() {
   const streak = practiceStreak(sessions);
 
   const songName = new Map(songs.map((s) => [s.id, s]));
-  const byGenre = genres.map((g) => ({
-    label: g,
-    minutes: sessions
-      .filter((s) => songName.get(s.songId)?.genre === g)
-      .reduce((sum, s) => sum + s.minutes, 0),
-  }));
+  // 연습 기록이 있는 장르만, 많이 연습한 순서로
+  const genreMinutes = new Map<string, number>();
+  for (const s of sessions) {
+    const g = songName.get(s.songId)?.genre;
+    if (g) genreMinutes.set(g, (genreMinutes.get(g) ?? 0) + s.minutes);
+  }
+  const byGenre = [...genreMinutes]
+    .map(([label, minutes]) => ({ label, minutes }))
+    .filter((x) => x.minutes > 0)
+    .sort((a, b) => b.minutes - a.minutes);
   const bySong = songs
     .map((song) => ({
       label: song.title,

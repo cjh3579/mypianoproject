@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   actions,
   formatMinutes,
-  genres,
+  genreCounts,
   levels,
   levelStyle,
   noteHref,
@@ -16,7 +16,6 @@ import {
   statuses,
   statusStyle,
   useStore,
-  type Genre,
   type Level,
   type Song,
   type SongStat,
@@ -39,7 +38,7 @@ const control =
 export default function SongBoard() {
   const router = useRouter();
   const { songs, sessions } = useStore();
-  const [genre, setGenre] = useState<"전체" | Genre>("전체");
+  const [selectedGenre, setGenre] = useState("전체");
   const [level, setLevel] = useState<"전체" | Level>("전체");
   const [status, setStatus] = useState<"전체" | Status>("전체");
   const [sort, setSort] = useState<SortKey>("added");
@@ -47,6 +46,10 @@ export default function SongBoard() {
   const [adding, setAdding] = useState(false);
 
   const stats = useMemo(() => songStats(sessions), [sessions]);
+  // 실제로 곡이 있는 장르만 필터 버튼으로 보여준다
+  const genreList = useMemo(() => genreCounts(songs), [songs]);
+  // 고른 장르의 곡이 모두 지워졌으면 '전체'로 돌아간다
+  const genre = genreList.some(([g]) => g === selectedGenre) ? selectedGenre : "전체";
 
   const q = query.trim().toLowerCase();
   const filtered = songs.filter(
@@ -77,9 +80,7 @@ export default function SongBoard() {
     <div>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-2">
-          {(["전체", ...genres] as const).map((g) => {
-            const count =
-              g === "전체" ? songs.length : songs.filter((s) => s.genre === g).length;
+          {[["전체", songs.length] as const, ...genreList].map(([g, count]) => {
             return (
               <button
                 key={g}

@@ -2,8 +2,36 @@
 
 import { useSyncExternalStore } from "react";
 
-export const genres = ["뉴에이지", "OST", "클래식"] as const;
-export type Genre = (typeof genres)[number];
+/** 곡 등록 창에서 고르는 기본 장르. 이 밖의 장르는 직접 입력할 수 있다 */
+export const genres = [
+  "클래식",
+  "뉴에이지",
+  "OST",
+  "K-POP",
+  "J-POP",
+  "재즈",
+  "교본/연습곡",
+  "기타",
+] as const;
+/** 기본 장르 또는 사용자가 직접 입력한 장르 */
+export type Genre = string;
+
+export const isPresetGenre = (g: string) => (genres as readonly string[]).includes(g);
+
+/** 장르 정렬: 기본 장르는 목록 순서대로, 직접 입력한 장르는 그 뒤에 가나다순 */
+export function compareGenres(a: string, b: string) {
+  const ia = (genres as readonly string[]).indexOf(a);
+  const ib = (genres as readonly string[]).indexOf(b);
+  if (ia !== -1 || ib !== -1) return (ia === -1 ? Infinity : ia) - (ib === -1 ? Infinity : ib);
+  return a.localeCompare(b, "ko");
+}
+
+/** 곡 목록에 실제로 있는 장르와 곡 수 */
+export function genreCounts(songs: Song[]) {
+  const map = new Map<string, number>();
+  for (const s of songs) map.set(s.genre, (map.get(s.genre) ?? 0) + 1);
+  return [...map].sort(([a], [b]) => compareGenres(a, b));
+}
 
 export const levels = ["초급", "중급", "고급"] as const;
 export type Level = (typeof levels)[number];
