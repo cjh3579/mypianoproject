@@ -60,14 +60,31 @@ export default function PracticeBar() {
   return <Bar timer={timer} song={song} />;
 }
 
+/** 터치 기기(태블릿·휴대폰)에서는 보면대 너머로 팔을 뻗어 누르므로 버튼을 48px로 키운다 */
+const touch = "pointer-coarse:min-h-12 pointer-coarse:min-w-12";
+
 const ctrl =
-  "rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-ink/80 transition-colors hover:border-ink/30 disabled:opacity-40";
+  `rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-ink/80 transition-colors hover:border-ink/30 disabled:opacity-40 ${touch}`;
+
+/** −/+ 버튼 한 번에 바뀌는 템포. '세 번 성공하면 +4' 연습 규칙에 맞춘 값 */
+const BPM_STEP = 4;
 
 function Bar({ timer, song }: { timer: ActiveTimer; song: Song }) {
   const now = useNow();
   const elapsed = timerElapsed(timer, now);
   const running = timer.startedAt !== null;
   const [finishing, setFinishing] = useState<{ resume: boolean } | null>(null);
+
+  // ── 바 높이 (아래 여백을 같은 높이로 맞추기 위해) ──
+  const barRef = useRef<HTMLDivElement>(null);
+  const [barHeight, setBarHeight] = useState(0);
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBarHeight(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // ── 녹음 ──
   const [recStart, setRecStart] = useState<number | null>(null);
@@ -165,6 +182,15 @@ function Bar({ timer, song }: { timer: ActiveTimer; song: Song }) {
     if (timer.bpm !== bpm) actions.updateTimer({ bpm });
     void metronome.start();
   };
+  /** 연습 템포를 바꾸고, 메트로놈이 켜져 있으면 박자에도 바로 반영한다 */
+  const setBpm = (bpm: number | undefined) => {
+    actions.updateTimer({ bpm });
+    if (metro.running && bpm && bpm >= MIN_BPM && bpm <= MAX_BPM) metronome.set({ bpm });
+  };
+  const stepBpm = (dir: 1 | -1) => {
+    const base = timer.bpm ?? metro.bpm;
+    setBpm(Math.min(MAX_BPM, Math.max(MIN_BPM, base + dir * BPM_STEP)));
+  };
   // 연습이 끝나 바가 사라지면 메트로놈도 멈춘다
   useEffect(() => () => metronome.stop(), []);
 
@@ -212,9 +238,11 @@ function Bar({ timer, song }: { timer: ActiveTimer; song: Song }) {
 
   return (
     <>
-      {/* 고정 바가 페이지 끝 내용을 가리지 않도록 같은 높이만큼 비워 둔다 */}
-      <div aria-hidden className="h-36 sm:h-24" />
+      {/* 고정 바가 페이지 끝 내용을 가리지 않도록 같은 높이만큼 비워 둔다.
+          버튼 크기·줄바꿈에 따라 바 높이가 달라지므로 실제 높이를 잰다 */}
+      <div aria-hidden style={{ height: barHeight }} className={barHeight ? "" : "h-36 sm:h-24"} />
       <div
+        ref={barRef}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-md"
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
         role="region"
@@ -263,32 +291,47 @@ function Bar({ timer, song }: { timer: ActiveTimer; song: Song }) {
           </p>
 
           <div className="flex items-center gap-1.5 text-xs text-ink/50">
-            <label className="flex items-center gap-1.5">
-              템포
-              <input
-                type="number"
-                inputMode="numeric"
-                min={20}
-                max={300}
-                value={timer.bpm ?? ""}
-                placeholder="—"
-                onChange={(e) => {
-                  const v = parseInt(e.target.value, 10);
-                  const bpm = Number.isFinite(v) && v > 0 ? v : undefined;
-                  actions.updateTimer({ bpm });
-                  // 입력하는 도중의 값(예: 92를 치다 만 9)으로 박자가 튀지 않도록 범위 안일 때만 반영
-                  if (metro.running && bpm && bpm >= MIN_BPM && bpm <= MAX_BPM) metronome.set({ bpm });
-                }}
-                className="w-16 rounded-md border border-line px-2 py-1.5 text-sm font-semibold text-ink outline-none focus:border-forest"
-              />
-            </label>
+            <span>템포</span>
+            <button
+              type="button"
+              onClick={() => stepBpm(-1)}
+              disabled={(timer.bpm ?? metro.bpm) <= MIN_BPM}
+              aria-label={`템포 ${BPM_STEP} 내리기`}
+              className={`flex h-8 w-8 items-center justify-center rounded-md border border-line text-base font-semibold text-ink/70 hover:border-forest hover:text-forest disabled:opacity-40 ${touch}`}
+            >
+              −
+            </button>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={20}
+              max={300}
+              value={timer.bpm ?? ""}
+              placeholder="—"
+              aria-label="템포 (BPM)"
+              onChange={(e) => {
+                const v = parseInt(e.target.value, 10);
+                // 입력하는 도중의 값(예: 92를 치다 만 9)으로 박자가 튀지 않도록 setBpm이 범위 안일 때만 반영
+                setBpm(Number.isFinite(v) && v > 0 ? v : undefined);
+              }}
+              className="w-14 rounded-md border border-line px-1 py-1.5 text-center text-sm font-semibold text-ink outline-none focus:border-forest pointer-coarse:min-h-12 pointer-coarse:text-base [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            />
+            <button
+              type="button"
+              onClick={() => stepBpm(1)}
+              disabled={(timer.bpm ?? metro.bpm) >= MAX_BPM}
+              aria-label={`템포 ${BPM_STEP} 올리기`}
+              className={`flex h-8 w-8 items-center justify-center rounded-md border border-line text-base font-semibold text-ink/70 hover:border-forest hover:text-forest disabled:opacity-40 ${touch}`}
+            >
+              +
+            </button>
             <button
               type="button"
               onClick={toggleMetronome}
               aria-pressed={metro.running}
               aria-label={metro.running ? "메트로놈 끄기" : "메트로놈 켜기"}
               title={metro.running ? "메트로놈 끄기" : "이 템포로 메트로놈 켜기"}
-              className={`flex h-8 min-w-12 items-center justify-center gap-1 rounded-md px-2 text-sm font-semibold tabular-nums transition-colors ${
+              className={`flex h-8 min-w-12 items-center justify-center gap-1 rounded-md px-2 text-sm font-semibold tabular-nums transition-colors ${touch} ${
                 metro.running
                   ? metro.beat >= 0 && isStrongBeat(metro.beat, metro.beats)
                     ? "bg-forest text-white"
@@ -319,7 +362,7 @@ function Bar({ timer, song }: { timer: ActiveTimer; song: Song }) {
               onClick={recording ? stopRecording : startRecording}
               className={
                 recording
-                  ? "rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white tabular-nums hover:bg-rose-700"
+                  ? `rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white tabular-nums hover:bg-rose-700 ${touch}`
                   : ctrl
               }
             >
@@ -331,7 +374,7 @@ function Bar({ timer, song }: { timer: ActiveTimer; song: Song }) {
             </button>
             <button
               onClick={openFinish}
-              className="rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white hover:bg-forest-light"
+              className={`rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white hover:bg-forest-light ${touch}`}
             >
               끝내기
             </button>
