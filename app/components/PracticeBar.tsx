@@ -253,7 +253,7 @@ function Bar({ timer, song }: { timer: ActiveTimer; song: Song }) {
                   ))}
                 </select>
               ) : (
-                <p className="text-xs text-ink/50">{running ? "연습 중" : "일시정지"}</p>
+                <p className="text-xs text-ink/50">{running ? "기록 중" : "일시정지"}</p>
               )}
             </div>
           </div>

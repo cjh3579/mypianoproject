@@ -63,9 +63,9 @@ export type Song = {
 export const sectionStates = ["todo", "doing", "done"] as const;
 export type SectionState = (typeof sectionStates)[number];
 export const sectionStateStyle: Record<SectionState, { icon: string; label: string; chip: string }> = {
-  todo: { icon: "○", label: "시작 전", chip: "bg-mist text-ink/60 ring-line" },
-  doing: { icon: "◔", label: "연습 중", chip: "bg-amber-50 text-amber-800 ring-amber-200" },
-  done: { icon: "●", label: "완료", chip: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
+  todo: { icon: "☐", label: "할 일", chip: "bg-mist text-ink/60 ring-line" },
+  doing: { icon: "◐", label: "연습 중", chip: "bg-amber-50 text-amber-800 ring-amber-200" },
+  done: { icon: "✓", label: "완료", chip: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
 };
 
 export type Section = {

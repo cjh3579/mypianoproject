@@ -52,7 +52,7 @@ function MetronomePanel() {
     if (Number.isFinite(v)) metronome.set({ bpm: v });
   }, []);
 
-  // 페이지를 떠날 때: 연습 중이면 연습 바에서 계속 울리게 두고, 아니면 멈춘다
+  // 페이지를 떠날 때: 연습 기록 중이면 연습 바에서 계속 울리게 두고, 아니면 멈춘다
   useEffect(
     () => () => {
       if (!timerRef.current) metronome.stop();
@@ -106,7 +106,7 @@ function MetronomePanel() {
       <p className="text-center text-xs tracking-widest text-ink/40">BPM</p>
       {timer && (
         <p className="mt-2 text-center text-xs text-forest">
-          연습 중 · 바꾼 템포가 연습 기록에도 들어가요
+          기록 중 · 바꾼 템포가 연습 기록에도 들어가요
         </p>
       )}
 

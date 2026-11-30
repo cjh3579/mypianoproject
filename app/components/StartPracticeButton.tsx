@@ -27,7 +27,7 @@ export default function StartPracticeButton({
     return (
       <span className={activeClassName}>
         <span className="mr-1.5 inline-block h-2 w-2 animate-pulse rounded-full bg-rose-500" />
-        연습 중
+        기록 중
       </span>
     );
   }

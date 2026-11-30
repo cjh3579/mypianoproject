@@ -325,7 +325,7 @@ function SectionsPanel({ song, sessions }: { song: Song; sessions: Session[] }) 
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-mist">
             <div className="h-full bg-forest-light transition-all" style={{ width: `${(done / sections.length) * 100}%` }} />
           </div>
-          <p className="mt-2 text-xs text-ink/45">상태 칩을 누르면 시작 전 → 연습 중 → 완료로 바뀌어요.</p>
+          <p className="mt-2 text-xs text-ink/45">상태 칩을 누르면 할 일 → 연습 중 → 완료로 바뀌어요.</p>
         </>
       )}
 
