@@ -40,7 +40,6 @@ export default function AddToNotesButton({ piece }: { piece: Piece }) {
           features: piece.note,
           tips: "",
           sheetUrl: "",
-          status: "연습 중",
         });
         router.push(noteHref(id));
       }}

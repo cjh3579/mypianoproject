@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import StartPracticeButton from "./StartPracticeButton";
+import { StatusChip } from "./SongProgressBadge";
 import {
   dateKey,
   daysAgo,
@@ -10,8 +11,8 @@ import {
   noteHref,
   practiceStreak,
   relativeDay,
+  songProgress,
   songStats,
-  statusStyle,
   useHydrated,
   useStore,
 } from "../lib/store";
@@ -71,9 +72,7 @@ function Summary() {
                 {next.title}
               </p>
               <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink/60">
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${statusStyle[next.status].chip}`}>
-                  {statusStyle[next.status].icon} {next.status}
-                </span>
+                <StatusChip status={songProgress(next, nextStat).status} />
                 {nextStat ? (
                   <span>
                     누적 {formatMinutes(nextStat.minutes)} · 마지막 연습{" "}

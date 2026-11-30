@@ -8,6 +8,8 @@ import {
   daysAgo,
   formatMinutes,
   practiceStreak,
+  songProgress,
+  songStats,
   statuses,
   statusStyle,
   useStore,
@@ -24,6 +26,7 @@ const card =
 /** 연습 노트의 '통계' 탭. hydration 이후에만 렌더링된다 */
 export default function StatsPanel() {
   const { songs, sessions } = useStore();
+  const stats = songStats(sessions);
 
   if (sessions.length === 0) {
     return (
@@ -170,14 +173,14 @@ export default function StatsPanel() {
       <div className={card}>
         <h2 className="text-lg font-bold text-ink">곡 진행 현황</h2>
         <p className="text-sm text-ink/50">아카이브에 등록된 {songs.length}곡의 상태</p>
-        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {statuses.map((st) => {
-            const list = songs.filter((s) => s.status === st);
+            const list = songs.filter((s) => songProgress(s, stats.get(s.id)).status === st);
             return (
               <div key={st} className="rounded-xl border border-line p-5">
                 <p className="flex items-center gap-2 text-sm font-medium text-ink/70">
                   <span className={`h-2.5 w-2.5 rounded-full ${statusStyle[st].dot}`} />
-                  {statusStyle[st].icon} {st}
+                  {st}
                 </p>
                 <p className="mt-2 text-4xl font-bold text-ink">{list.length}곡</p>
                 <p className="mt-2 line-clamp-2 text-xs text-ink/50">

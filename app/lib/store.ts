@@ -39,7 +39,8 @@ export function genreCounts(songs: Song[]) {
 export const levels = ["초급", "중급", "고급"] as const;
 export type Level = (typeof levels)[number];
 
-export const statuses = ["연습 중", "부분 암기", "마스터 완료"] as const;
+/** 곡 진행 단계. 사용자가 고르지 않고 구간 완료·템포 진행률에서 계산한다 (songProgress) */
+export const statuses = ["시작 전", "익히는 중", "다듬는 중", "완성"] as const;
 export type Status = (typeof statuses)[number];
 
 export type Song = {
@@ -51,7 +52,8 @@ export type Song = {
   features: string;
   tips: string;
   sheetUrl: string;
-  status: Status;
+  /** 구간·목표 템포로 판단할 수 없는 곡을 직접 '완성'으로 표시했는지 */
+  completed?: boolean;
   /** 목표 템포 (BPM) */
   targetBpm?: number;
   /** 따로 연습할 어려운 구간 */
@@ -113,7 +115,6 @@ const seedSongs: Song[] = [
     features: "영화 속 '피아노 배틀' 장면으로 유명한 곡. 빠른 아르페지오와 양손 교차가 많습니다.",
     tips: "처음엔 메트로놈 60으로 양손을 따로 연습하고, 오른손 16분음표 구간은 리듬 변형 연습이 효과적입니다.",
     sheetUrl: "",
-    status: "연습 중",
   },
   {
     id: "flower-dance",
@@ -124,7 +125,6 @@ const seedSongs: Song[] = [
     features: "경쾌한 왼손 반주 위에 반짝이는 오른손 멜로디가 흐르는 곡입니다.",
     tips: "왼손 도약 반주가 흔들리지 않도록 왼손만 먼저 외워 두면 훨씬 수월합니다.",
     sheetUrl: "",
-    status: "부분 암기",
   },
   {
     id: "reminiscence",
@@ -135,7 +135,6 @@ const seedSongs: Song[] = [
     features: "잔잔하고 회상적인 분위기의 서정적인 곡입니다.",
     tips: "페달을 화성이 바뀌는 지점마다 깔끔하게 갈아 밟아 소리가 탁해지지 않게 하세요.",
     sheetUrl: "",
-    status: "연습 중",
   },
   {
     id: "river-flows",
@@ -146,7 +145,6 @@ const seedSongs: Song[] = [
     features: "반복되는 선율 패턴이 많아 입문자도 도전하기 좋은 곡입니다.",
     tips: "멜로디 음을 반주보다 한 단계 크게 쳐서 노래하듯 들리게 연습하세요.",
     sheetUrl: "",
-    status: "마스터 완료",
   },
   {
     id: "summer",
@@ -157,7 +155,6 @@ const seedSongs: Song[] = [
     features: "밝고 통통 튀는 리듬감이 매력적인 여름 분위기의 곡입니다.",
     tips: "스타카토와 레가토의 대비를 확실하게 살리면 곡이 훨씬 생기 있게 들립니다.",
     sheetUrl: "",
-    status: "연습 중",
   },
   {
     id: "clair-de-lune",
@@ -168,7 +165,6 @@ const seedSongs: Song[] = [
     features: "인상주의 특유의 몽환적인 화성과 섬세한 셈여림이 특징입니다.",
     tips: "템포를 자유롭게 흔드는 루바토가 핵심. 녹음해서 들어보며 흐름을 다듬으세요.",
     sheetUrl: "",
-    status: "연습 중",
   },
 ];
 
@@ -177,11 +173,27 @@ const serverState: State = { songs: seedSongs, sessions: [], timer: null };
 let state: State | null = null;
 const listeners = new Set<() => void>();
 
+/** 예전에는 곡 상태를 직접 골랐다. 직접 '마스터 완료'로 고른 곡만 완성 표시로 옮긴다 */
+type LegacySong = Song & { status?: string };
+function migrate(s: State): State {
+  if (!s.songs.some((song) => "status" in song)) return s;
+  return {
+    ...s,
+    songs: s.songs.map((song) => {
+      const { status, ...rest } = song as LegacySong;
+      // 예시 곡의 '마스터 완료'는 처음부터 들어 있던 값이라 옮기지 않는다
+      return status === "마스터 완료" && !sampleSongIds.has(song.id)
+        ? { ...rest, completed: true }
+        : rest;
+    }),
+  };
+}
+
 function load(): State {
   if (state) return state;
   try {
     const raw = localStorage.getItem(KEY);
-    state = raw ? (JSON.parse(raw) as State) : serverState;
+    state = raw ? migrate(JSON.parse(raw) as State) : serverState;
   } catch {
     state = serverState;
   }
@@ -450,12 +462,12 @@ export function relativeDay(key: string) {
   return `${diff}일 전`;
 }
 
-/** 최근 연습한 곡 → 없으면 '연습 중' 상태인 첫 곡 */
+/** 최근 연습한 곡 → 없으면 아직 완성하지 않은 첫 곡 */
 export function nextSongToPractice(songs: Song[], sessions: Session[]) {
   const ids = new Set(songs.map((s) => s.id));
   const recent = sessionsByRecent(sessions.filter((s) => ids.has(s.songId)))[0];
   if (recent) return songs.find((s) => s.id === recent.songId);
-  return songs.find((s) => s.status === "연습 중") ?? songs[0];
+  return songs.find((s) => songProgress(s).status !== "완성") ?? songs[0];
 }
 
 export const noteHref = (songId: string) => `/notes/${encodeURIComponent(songId)}`;
@@ -473,11 +485,56 @@ export function formatMinutes(total: number) {
   return m ? `${h}시간 ${m}분` : `${h}시간`;
 }
 
-export const statusStyle: Record<Status, { dot: string; chip: string; icon: string }> = {
-  "연습 중": { dot: "bg-amber-500", chip: "bg-amber-50 text-amber-800 ring-amber-200", icon: "◔" },
-  "부분 암기": { dot: "bg-sky-500", chip: "bg-sky-50 text-sky-800 ring-sky-200", icon: "◑" },
-  "마스터 완료": { dot: "bg-emerald-600", chip: "bg-emerald-50 text-emerald-800 ring-emerald-200", icon: "●" },
+export const statusStyle: Record<Status, { dot: string; chip: string; bar: string }> = {
+  "시작 전": { dot: "bg-ink/25", chip: "bg-mist text-ink/60 ring-line", bar: "bg-ink/25" },
+  "익히는 중": { dot: "bg-amber-500", chip: "bg-amber-50 text-amber-800 ring-amber-200", bar: "bg-amber-500" },
+  "다듬는 중": { dot: "bg-sky-500", chip: "bg-sky-50 text-sky-800 ring-sky-200", bar: "bg-sky-500" },
+  완성: { dot: "bg-emerald-600", chip: "bg-emerald-50 text-emerald-800 ring-emerald-200", bar: "bg-emerald-600" },
 };
+
+export type SongProgress = {
+  status: Status;
+  /** 0~100. 구간도 목표 템포도 없으면 undefined */
+  percent?: number;
+  /** 구간 완료율 (0~1). 구간이 없으면 undefined */
+  sections?: { done: number; total: number };
+  /** 템포 진행률 재료. 목표 템포와 최근 템포가 모두 있을 때만 */
+  tempo?: { bpm: number; target: number };
+  /** 구간·템포가 모두 채워져 저절로 완성된 곡인지 (직접 표시한 완성과 구분) */
+  autoComplete: boolean;
+};
+
+/**
+ * 곡 진행 상태 계산.
+ * 진행률 = 구간 완료율과 템포 진행률(최근 BPM ÷ 목표 BPM)의 평균. 둘 중 있는 것만 쓴다.
+ * 시작 전: 기록·진행 없음 / 익히는 중: 50% 미만 / 다듬는 중: 50% 이상 / 완성: 100% 또는 직접 표시
+ */
+export function songProgress(song: Song, stat?: SongStat): SongProgress {
+  const list = song.sections ?? [];
+  const sections = list.length
+    ? { done: list.filter((x) => x.state === "done").length, total: list.length }
+    : undefined;
+  const tempo =
+    song.targetBpm && stat?.bpm ? { bpm: stat.bpm, target: song.targetBpm } : undefined;
+
+  const parts: number[] = [];
+  if (sections) parts.push(sections.done / sections.total);
+  if (tempo) parts.push(Math.min(1, tempo.bpm / tempo.target));
+  const percent = parts.length
+    ? Math.round((parts.reduce((a, b) => a + b, 0) / parts.length) * 100)
+    : undefined;
+
+  const autoComplete = percent === 100;
+  const status: Status =
+    autoComplete || song.completed
+      ? "완성"
+      : !stat && !percent
+        ? "시작 전"
+        : (percent ?? 0) >= 50
+          ? "다듬는 중"
+          : "익히는 중";
+  return { status, percent, sections, tempo, autoComplete };
+}
 
 export const levelStyle: Record<Level, string> = {
   초급: "bg-emerald-100 text-emerald-800",

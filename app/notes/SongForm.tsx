@@ -15,7 +15,6 @@ export const emptyDraft: Draft = {
   features: "",
   tips: "",
   sheetUrl: "",
-  status: "연습 중",
 };
 
 const input =

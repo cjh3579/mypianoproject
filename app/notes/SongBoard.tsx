@@ -12,9 +12,9 @@ import {
   noteHref,
   relativeDay,
   sampleSongIds,
+  songProgress,
   songStats,
   statuses,
-  statusStyle,
   useStore,
   type Level,
   type Song,
@@ -22,6 +22,7 @@ import {
   type Status,
 } from "../lib/store";
 import StartPracticeButton from "../components/StartPracticeButton";
+import { ProgressBar, progressBasis, StatusChip } from "../components/SongProgressBadge";
 import SongForm, { emptyDraft } from "./SongForm";
 
 const sorts = {
@@ -56,7 +57,7 @@ export default function SongBoard() {
     (s) =>
       (genre === "전체" || s.genre === genre) &&
       (level === "전체" || s.level === level) &&
-      (status === "전체" || s.status === status) &&
+      (status === "전체" || songProgress(s, stats.get(s.id)).status === status) &&
       (!q || `${s.title} ${s.composer}`.toLowerCase().includes(q)),
   );
   // 저장 순서가 곧 등록 역순이라 'added'는 그대로 둔다
@@ -217,8 +218,8 @@ export default function SongBoard() {
 }
 
 function SongCard({ song, stat }: { song: Song; stat?: SongStat }) {
-  const sections = song.sections ?? [];
-  const done = sections.filter((x) => x.state === "done").length;
+  const progress = songProgress(song, stat);
+  const basis = progressBasis(progress);
 
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white transition-colors hover:border-forest/40">
@@ -260,31 +261,23 @@ function SongCard({ song, stat }: { song: Song; stat?: SongStat }) {
               )}
             </dd>
           </div>
-          {sections.length > 0 && (
-            <div className="flex items-center gap-2">
-              <dt aria-hidden>🎯</dt>
-              <dd>
-                어려운 구간 {done}/{sections.length} 완료
-              </dd>
-            </div>
-          )}
-          {song.targetBpm && (
-            <div className="flex items-center gap-2">
-              <dt aria-hidden>♩</dt>
-              <dd>
-                템포 {stat?.bpm ?? "—"} / 목표 {song.targetBpm}
-              </dd>
-            </div>
-          )}
         </dl>
+
+        {(progress.percent !== undefined || progress.status === "완성") && (
+          <div className="mt-4">
+            <div className="mb-1.5 flex items-baseline justify-between text-xs text-ink/50">
+              <span>{basis || "직접 완성 표시"}</span>
+              {progress.percent !== undefined && (
+                <span className="font-semibold text-ink/70 tabular-nums">{progress.percent}%</span>
+              )}
+            </div>
+            <ProgressBar progress={progress} />
+          </div>
+        )}
       </div>
 
       <div className="relative flex items-center justify-between gap-3 border-t border-line px-6 py-4 text-sm">
-        <span
-          className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${statusStyle[song.status].chip}`}
-        >
-          {statusStyle[song.status].icon} {song.status}
-        </span>
+        <StatusChip status={progress.status} />
         <StartPracticeButton
           songId={song.id}
           label="▶ 연습"

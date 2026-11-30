@@ -19,9 +19,8 @@ import {
   sectionStates,
   sessionsByRecent,
   sheetLink,
+  songProgress,
   songStats,
-  statuses,
-  statusStyle,
   useHydrated,
   useStore,
   type Section,
@@ -40,6 +39,7 @@ import {
 } from "../../lib/recordings";
 import SongForm from "../SongForm";
 import TempoChart from "./TempoChart";
+import { ProgressBar, progressBasis, StatusChip } from "../../components/SongProgressBadge";
 
 const card = "rounded-2xl border border-line bg-white p-5 md:p-6";
 const input =
@@ -80,6 +80,7 @@ function Note({ id }: { id: string }) {
   const stat = songStats(mine).get(id);
   const target = song.targetBpm;
   const progress = target && stat?.bpm ? Math.min(100, Math.round((stat.bpm / target) * 100)) : 0;
+  const songProg = songProgress(song, stat);
 
   return (
     <div className="space-y-6">
@@ -115,21 +116,7 @@ function Note({ id }: { id: string }) {
           </div>
         </div>
 
-        <div className="mt-5 grid max-w-xl grid-cols-3 gap-1 rounded-xl bg-mist p-1">
-          {statuses.map((st) => (
-            <button
-              key={st}
-              onClick={() => actions.updateSong(song.id, { status: st })}
-              aria-pressed={song.status === st}
-              className={`rounded-lg px-2 py-2 text-xs font-semibold transition-colors sm:text-sm ${
-                song.status === st ? `${statusStyle[st].chip} ring-1` : "text-ink/50 hover:text-ink"
-              }`}
-            >
-              {statusStyle[st].icon} {st}
-            </button>
-          ))}
-        </div>
-        <p className="mt-2 text-xs text-ink/45">곡 전체가 얼마나 손에 익었는지 직접 골라 두는 표시예요.</p>
+        <ProgressPanel song={song} progress={songProg} />
       </div>
 
       {/* 요약 */}
@@ -223,6 +210,39 @@ function Note({ id }: { id: string }) {
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** 곡 진행 단계와 진행률. 구간 완료·템포에서 저절로 계산된다 */
+function ProgressPanel({ song, progress }: { song: Song; progress: ReturnType<typeof songProgress> }) {
+  const basis = progressBasis(progress);
+  const hasBasis = progress.percent !== undefined;
+  return (
+    <div className="mt-5 max-w-xl rounded-xl bg-mist p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <StatusChip status={progress.status} />
+          {hasBasis && (
+            <span className="text-sm font-bold text-ink tabular-nums">{progress.percent}%</span>
+          )}
+        </div>
+        {/* 저절로 완성된 곡은 되돌릴 것이 없다. 그 밖에는 직접 완성 표시를 켜고 끌 수 있다 */}
+        {!progress.autoComplete && (
+          <button
+            onClick={() => actions.updateSong(song.id, { completed: !song.completed })}
+            className="text-xs font-semibold text-forest hover:underline"
+          >
+            {song.completed ? "완성 표시 취소" : "✓ 완성으로 표시"}
+          </button>
+        )}
+      </div>
+      <ProgressBar progress={progress} className="mt-3" track="bg-white" />
+      <p className="mt-2 text-xs leading-5 text-ink/50">
+        {hasBasis
+          ? `${basis} — 어려운 구간을 완료하고 목표 템포에 가까워질수록 저절로 올라가요.`
+          : "아래에 어려운 구간이나 목표 템포를 정하면 진행률이 저절로 계산돼요."}
+      </p>
     </div>
   );
 }

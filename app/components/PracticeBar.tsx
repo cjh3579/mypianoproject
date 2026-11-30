@@ -6,6 +6,7 @@ import {
   actions,
   dateKey,
   formatClock,
+  lastBpm,
   newId,
   noteHref,
   timerElapsed,
@@ -376,8 +377,11 @@ function FinishDialog({
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const bpmNum = parseInt(bpm, 10) || undefined;
+  // 이번 기록으로 처음 목표 템포에 닿았는지 (곡 진행률은 저절로 올라가므로 축하만 한다)
+  const { sessions } = useStore();
+  const prevBpm = lastBpm(sessions, song.id);
   const reachedTarget =
-    !!song.targetBpm && !!bpmNum && bpmNum >= song.targetBpm && song.status !== "마스터 완료";
+    !!song.targetBpm && !!bpmNum && bpmNum >= song.targetBpm && !(prevBpm && prevBpm >= song.targetBpm);
   const section = song.sections?.find((s) => s.id === sectionId);
 
   const input =
@@ -397,8 +401,7 @@ function FinishDialog({
             sectionId: sectionId || undefined,
             rating: rating || undefined,
           });
-          if (reachedTarget && markDone) actions.updateSong(song.id, { status: "마스터 완료" });
-          if (section && markDone && !reachedTarget) {
+          if (section && markDone) {
             actions.updateSection(song.id, section.id, { state: "done" });
           }
           onDone();
@@ -469,7 +472,12 @@ function FinishDialog({
           />
         </label>
 
-        {(reachedTarget || (section && section.state !== "done")) && (
+        {reachedTarget && (
+          <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
+            🎉 목표 템포 {song.targetBpm} 달성! 곡 진행률에 반영돼요.
+          </p>
+        )}
+        {section && section.state !== "done" && (
           <label className="mt-4 flex items-start gap-2 rounded-xl bg-mist p-3 text-sm text-ink/80">
             <input
               type="checkbox"
@@ -477,15 +485,9 @@ function FinishDialog({
               onChange={(e) => setMarkDone(e.target.checked)}
               className="mt-0.5 accent-forest"
             />
-            {reachedTarget ? (
-              <span>
-                🎉 목표 템포 {song.targetBpm} 달성! 곡을 <b>마스터 완료</b>로 바꿀까요?
-              </span>
-            ) : (
-              <span>
-                <b>{section!.range}</b> 구간을 완료로 표시
-              </span>
-            )}
+            <span>
+              <b>{section.range}</b> 구간을 완료로 표시
+            </span>
           </label>
         )}
 
