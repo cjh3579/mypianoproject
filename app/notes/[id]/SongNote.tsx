@@ -463,17 +463,14 @@ function RecordingsPanel({ song }: { song: Song }) {
         <div className="mt-4 grid gap-6 md:grid-cols-2">
           {groups.map((g) => (
             <div key={g.key || "all"}>
-              <div className="flex items-center justify-between gap-2">
-                <p className="truncate text-sm font-semibold text-ink">{g.label}</p>
-                {g.list.length >= 2 && (
-                  <button
-                    onClick={() => playRecordings([g.list[0], g.list[g.list.length - 1]])}
-                    className="shrink-0 text-xs font-semibold text-forest hover:underline"
-                  >
-                    ⇄ 처음과 최근 이어 듣기
-                  </button>
-                )}
-              </div>
+              <p className="truncate text-sm font-semibold text-ink">{g.label}</p>
+              {g.list.length >= 2 ? (
+                <CompareCard first={g.list[0]} last={g.list[g.list.length - 1]} playingId={playingId} />
+              ) : (
+                <p className="mt-2 rounded-xl bg-mist px-3 py-2.5 text-xs leading-5 text-ink/60">
+                  다음에 이 구간을 한 번 더 녹음하면 <b className="text-ink/80">처음과 최근</b>을 나란히 비교할 수 있어요.
+                </p>
+              )}
               <ul className="mt-2 divide-y divide-line rounded-xl border border-line">
                 {[...g.list].reverse().map((r) => (
                   <RecordingRow
@@ -492,6 +489,91 @@ function RecordingsPanel({ song }: { song: Song }) {
       )}
     </section>
   );
+}
+
+/** 같은 구간의 처음 녹음과 최근 녹음을 나란히 놓고, 그 사이 템포 변화를 보여 준다 */
+function CompareCard({ first, last, playingId }: { first: Recording; last: Recording; playingId: string | null }) {
+  const days = daysBetween(first.date, last.date);
+  const bpmDiff = first.bpm && last.bpm ? last.bpm - first.bpm : undefined;
+  const bpmPct = bpmDiff !== undefined && first.bpm ? Math.round((bpmDiff / first.bpm) * 100) : undefined;
+  const bothPlaying = playingId === first.id || playingId === last.id;
+
+  return (
+    <div className="mt-2 rounded-xl border border-forest/20 bg-mist p-3">
+      <div className="grid grid-cols-2 gap-2">
+        <CompareSide rec={first} label="처음" playing={playingId === first.id} />
+        <CompareSide rec={last} label="최근" playing={playingId === last.id} diff={bpmDiff} />
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-ink/60">
+          {days > 0 ? `${days}일 동안` : "같은 날"}
+          {bpmPct !== undefined && bpmDiff !== 0 && (
+            <>
+              {" "}템포{" "}
+              <b className={bpmDiff! > 0 ? "text-forest" : "text-rose-700"}>
+                {bpmPct > 0 ? "+" : ""}
+                {bpmPct}%
+              </b>
+            </>
+          )}
+          {bpmDiff === 0 && " 템포 그대로"}
+          {bpmPct === undefined && " · 템포를 적어 두면 변화도 보여요"}
+        </p>
+        <button
+          onClick={() => (bothPlaying ? stopPlayback() : playRecordings([first, last]))}
+          className="rounded-lg bg-forest px-3 py-1.5 text-xs font-semibold text-white hover:bg-forest-light"
+        >
+          {bothPlaying ? "■ 정지" : "⇄ 이어 듣기"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function CompareSide({
+  rec,
+  label,
+  playing,
+  diff,
+}: {
+  rec: Recording;
+  label: string;
+  playing: boolean;
+  diff?: number;
+}) {
+  return (
+    <div className="rounded-lg bg-white p-3">
+      <p className="text-[11px] font-semibold text-ink/50">{label}</p>
+      <p className="mt-0.5 text-sm font-semibold text-ink">{relativeDay(rec.date) === "오늘" ? "오늘" : formatDate(rec.date).replace(/ \(.\)$/, "")}</p>
+      <p className="text-xs text-ink/60 tabular-nums">
+        {rec.bpm ? `${rec.bpm} BPM` : "템포 —"}
+        {diff !== undefined && diff !== 0 && (
+          <span className={`ml-1 font-semibold ${diff > 0 ? "text-forest" : "text-rose-700"}`}>
+            ({diff > 0 ? "+" : ""}
+            {diff})
+          </span>
+        )}
+      </p>
+      <button
+        onClick={() => (playing ? stopPlayback() : playRecordings([rec]))}
+        aria-label={`${label} 녹음 ${playing ? "정지" : "재생"}`}
+        className={`mt-2 flex h-9 w-full items-center justify-center rounded-md text-sm font-semibold ${
+          playing ? "bg-forest text-white" : "bg-mist text-forest hover:bg-forest/10"
+        }`}
+      >
+        {playing ? "■ 정지" : "▶ 듣기"}
+      </button>
+    </div>
+  );
+}
+
+/** "2026-11-07", "2026-11-30" → 23 */
+function daysBetween(a: string, b: string) {
+  const toDay = (k: string) => {
+    const [y, m, d] = k.split("-").map(Number);
+    return Date.UTC(y, m - 1, d) / 86_400_000;
+  };
+  return Math.round(toDay(b) - toDay(a));
 }
 
 function RecordingRow({
