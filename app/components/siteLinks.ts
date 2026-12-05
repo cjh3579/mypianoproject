@@ -1,11 +1,12 @@
 export const siteUrl = "https://www.pianote.kr";
 
-export const siteLinks = [
+/** short: 휴대폰 화면에서 쓰는 짧은 이름 */
+export const siteLinks: { href: string; label: string; short?: string }[] = [
   { href: "/", label: "홈" },
   { href: "/reading", label: "악보 읽기" },
   { href: "/metronome", label: "메트로놈" },
-  { href: "/piano", label: "온라인 피아노" },
-  { href: "/chords", label: "코드 찾기" },
+  { href: "/piano", label: "온라인 피아노", short: "피아노" },
+  { href: "/chords", label: "코드 찾기", short: "코드" },
   { href: "/guide", label: "가이드" },
 ];
 

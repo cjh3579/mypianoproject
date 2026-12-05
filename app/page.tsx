@@ -23,10 +23,10 @@ export default function Home() {
             <div>
               <p className="text-sm font-semibold text-gold">새 기능 · 악보 읽기 트레이너</p>
               <p className="mt-2 text-2xl font-bold tracking-tight md:text-3xl">
-                오늘의 1분 도전, 몇 개나 맞힐 수 있을까요?
+                음표를 읽으면, 노래가 됩니다
               </p>
               <p className="mt-2 text-white/70">
-                오선 위 음표를 보고 건반을 눌러 맞혀 보세요. 높은음자리표·낮은음자리표, 덧줄과 ♯·♭까지.
+                명곡 모드에서 엘리제를 위하여·캐논의 음표를 한 소절씩 맞히면 방금 읽은 멜로디가 연주돼요. 1분 도전과 전자피아노 연결도 지원합니다.
               </p>
             </div>
             <span className="shrink-0 rounded-lg bg-white px-6 py-3 font-semibold text-forest transition-transform group-hover:translate-x-1">
@@ -62,7 +62,7 @@ export default function Home() {
 
       <section
         id="ranking"
-        className="scroll-mt-20 border-t border-line px-6 py-20 md:px-10"
+        className="scroll-mt-28 sm:scroll-mt-20 border-t border-line px-6 py-20 md:px-10"
       >
         <div className="mx-auto max-w-6xl">
           <SectionHeading
@@ -74,7 +74,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="composers" className="scroll-mt-20 border-t border-line px-6 py-20 md:px-10">
+      <section id="composers" className="scroll-mt-28 sm:scroll-mt-20 border-t border-line px-6 py-20 md:px-10">
         <div className="mx-auto max-w-6xl">
           <SectionHeading
             eyebrow="Composers"

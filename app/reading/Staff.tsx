@@ -17,9 +17,11 @@ type Props = {
   current: number;
   /** 지금 음을 한 번 틀렸는지 */
   missed: boolean;
+  /** 명곡 모드에서 소절을 들려줄 때 지금 울리는 음 */
+  playing?: number | null;
 };
 
-export default function Staff({ clef, notes, current, missed }: Props) {
+export default function Staff({ clef, notes, current, missed, playing = null }: Props) {
   const step = (NOTES_RIGHT - NOTES_LEFT) / notes.length;
 
   return (
@@ -58,11 +60,12 @@ export default function Staff({ clef, notes, current, missed }: Props) {
 
       {notes.map((note, i) => {
         const cx = NOTES_LEFT + step * (i + 0.5);
-        const state = i < current ? "done" : i === current ? (missed ? "missed" : "now") : "next";
+        const state =
+          i === playing ? "playing" : i < current ? "done" : i === current ? (missed ? "missed" : "now") : "next";
         return (
           <g key={i}>
             <NoteMark note={note} cx={cx} state={state} />
-            {state === "done" && (
+            {(state === "done" || state === "playing") && (
               <text
                 x={cx}
                 y={HEIGHT - 4}
@@ -84,6 +87,7 @@ const noteColor = {
   now: "fill-ink stroke-ink",
   missed: "fill-red-600 stroke-red-600",
   next: "fill-ink/75 stroke-ink/75",
+  playing: "fill-gold stroke-gold",
 } as const;
 
 function NoteMark({ note, cx, state }: { note: Note; cx: number; state: keyof typeof noteColor }) {

@@ -59,6 +59,14 @@ export const noteKey = (note: Note) => `${note.clef}:${note.pos}:${note.accident
 export const isCorrect = (note: Note, midi: number, exactOctave: boolean) =>
   exactOctave ? note.midi === midi : (note.midi - midi) % 12 === 0;
 
+/** "D#5" 같은 음 이름 → 그 음자리표의 오선 위 음 */
+export function noteFromName(clef: Clef, name: string): Note {
+  const m = /^([A-G])([#b]?)(\d)$/.exec(name);
+  if (!m) throw new Error(`잘못된 음 이름: ${name}`);
+  const diatonic = Number(m[3]) * 7 + letters.indexOf(m[1]);
+  return makeNote(clef, diatonic - bottomLine[clef], m[2] as Accidental);
+}
+
 /** "treble:3:#" → 음 */
 export function parseNoteKey(key: string): Note | null {
   const [clef, pos, accidental = ""] = key.split(":");

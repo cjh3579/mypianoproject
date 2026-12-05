@@ -40,7 +40,7 @@ export default function GuideIndexPage() {
           </ul>
         </section>
 
-        <section id="pieces" className="mt-16 scroll-mt-20">
+        <section id="pieces" className="mt-16 scroll-mt-28 sm:scroll-mt-20">
           <h2 className="text-2xl font-bold tracking-tight text-ink">명곡 해설</h2>
           <p className="mt-2 text-sm text-ink/50">
             곡이 만들어진 배경과 작곡가 이야기, 연습할 때 주의할 점을 정리했어요.
