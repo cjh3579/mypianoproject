@@ -29,6 +29,17 @@ export default function Staff({ clef, notes, current, missed }: Props) {
       role="img"
       aria-label={`${clef === "treble" ? "높은음자리표" : "낮은음자리표"} 오선, 음표 ${notes.length}개 중 ${current + 1}번째 차례`}
     >
+      {/* 지금 차례인 음표의 배경. 오선보다 먼저 그려야 줄이 가려지지 않는다 */}
+      {current < notes.length && (
+        <rect
+          x={NOTES_LEFT + step * current + 4}
+          y={6}
+          width={step - 8}
+          height={HEIGHT - 12}
+          rx={8}
+          className={missed ? "fill-red-50" : "fill-mist"}
+        />
+      )}
       {[0, 1, 2, 3, 4].map((i) => (
         <line
           key={i}
@@ -50,16 +61,6 @@ export default function Staff({ clef, notes, current, missed }: Props) {
         const state = i < current ? "done" : i === current ? (missed ? "missed" : "now") : "next";
         return (
           <g key={i}>
-            {i === current && (
-              <rect
-                x={cx - step / 2 + 4}
-                y={6}
-                width={step - 8}
-                height={HEIGHT - 12}
-                rx={8}
-                className={missed ? "fill-red-50" : "fill-mist"}
-              />
-            )}
             <NoteMark note={note} cx={cx} state={state} />
             {state === "done" && (
               <text
