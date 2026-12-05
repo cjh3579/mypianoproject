@@ -747,7 +747,7 @@ function SongPicker({
   return (
     <div>
       <p className="mb-2 text-xs font-semibold text-ink/60">곡 선택</p>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {songs.map((song) => {
           const on = song.slug === selected;
           const record = best[songKey(song.slug)];
