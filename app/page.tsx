@@ -1,13 +1,12 @@
 import Link from "next/link";
 import RankingList from "./components/RankingList";
-import PracticeSummary from "./components/PracticeSummary";
 import { composers } from "./data/pieces";
 
 const tools = [
+  { href: "/reading", icon: "♫", title: "악보 읽기", desc: "음표 보고 건반 맞히기 · 1분 도전" },
   { href: "/metronome", icon: "♩", title: "메트로놈", desc: "BPM 30~240 · 박 분할 · 탭 템포" },
   { href: "/piano", icon: "🎹", title: "온라인 피아노", desc: "마우스 · 터치 · 키보드로 연주" },
   { href: "/chords", icon: "C", title: "코드 찾기", desc: "건반으로 보는 구성음과 운지" },
-  { href: "/notes", icon: "♫", title: "연습 노트", desc: "구간 · 템포 · 녹음 · 연습 기록" },
 ];
 
 export default function Home() {
@@ -17,13 +16,23 @@ export default function Home() {
 
       <section className="px-6 py-14 md:px-10">
         <div className="mx-auto max-w-6xl">
-          <div className="mb-5 flex items-end justify-between">
-            <h2 className="text-2xl font-bold tracking-tight text-ink">내 연습</h2>
-            <Link href="/notes" className="text-sm font-semibold text-forest hover:underline">
-              연습 노트 →
-            </Link>
-          </div>
-          <PracticeSummary />
+          <Link
+            href="/reading"
+            className="group flex flex-col gap-6 rounded-2xl bg-forest p-6 text-white transition-colors hover:bg-forest-light md:flex-row md:items-center md:justify-between md:p-8"
+          >
+            <div>
+              <p className="text-sm font-semibold text-gold">새 기능 · 악보 읽기 트레이너</p>
+              <p className="mt-2 text-2xl font-bold tracking-tight md:text-3xl">
+                오늘의 1분 도전, 몇 개나 맞힐 수 있을까요?
+              </p>
+              <p className="mt-2 text-white/70">
+                오선 위 음표를 보고 건반을 눌러 맞혀 보세요. 높은음자리표·낮은음자리표, 덧줄과 ♯·♭까지.
+              </p>
+            </div>
+            <span className="shrink-0 rounded-lg bg-white px-6 py-3 font-semibold text-forest transition-transform group-hover:translate-x-1">
+              도전하기 →
+            </span>
+          </Link>
 
           <h2 className="mt-14 mb-5 text-2xl font-bold tracking-tight text-ink">연습 도구</h2>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
@@ -109,18 +118,18 @@ function Hero() {
           Pianote
         </h1>
         <p className="mt-4 text-2xl font-bold tracking-tight text-ink md:text-3xl">
-          나만의 피아노 연습 노트
+          악보 읽기부터 박자까지, 무료 피아노 연습 도구
         </p>
         <p className="mt-4 max-w-xl text-lg leading-8 text-ink/60">
-          메트로놈·피아노·코드 찾기로 연습하고, 곡마다 어려운 구간과 템포 변화,
-          녹음을 연습 노트에 쌓아 가세요.
+          악보 읽기 트레이너로 음표를 익히고, 메트로놈·온라인 피아노·코드 찾기로
+          연습하세요. 설치도 가입도 필요 없습니다.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link
-            href="/notes"
+            href="/reading"
             className="rounded-lg bg-forest px-6 py-3 font-medium text-white transition-colors hover:bg-forest-light"
           >
-            연습 노트 열기
+            악보 읽기 시작
           </Link>
           <Link
             href="/metronome"

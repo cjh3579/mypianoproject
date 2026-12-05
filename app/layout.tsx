@@ -3,7 +3,6 @@ import { Noto_Sans_KR, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import SiteHeader from "./components/SiteHeader";
 import SiteFooter from "./components/SiteFooter";
-import PracticeBar from "./components/PracticeBar";
 import { siteUrl } from "./components/siteLinks";
 
 const notoSansKr = Noto_Sans_KR({
@@ -19,8 +18,8 @@ const playfair = Playfair_Display({
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Pianote — 나만의 피아노 연습 노트",
-  description: "메트로놈·온라인 피아노·코드 찾기와 곡별 연습 노트(구간·템포·녹음)",
+  title: "Pianote — 무료 피아노 연습 도구",
+  description: "악보 읽기 트레이너·메트로놈·온라인 피아노·코드 찾기. 설치와 가입 없이 바로 쓰는 무료 피아노 연습 도구",
   alternates: {
     types: {
       "application/rss+xml": [{ url: "/rss.xml", title: "Pianote RSS" }],
@@ -63,7 +62,6 @@ gtag('js', new Date());`,
         <SiteHeader />
         {children}
         <SiteFooter />
-        <PracticeBar />
       </body>
     </html>
   );

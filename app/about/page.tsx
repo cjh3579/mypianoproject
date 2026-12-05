@@ -6,11 +6,16 @@ import { operator } from "../components/siteLinks";
 export const metadata: Metadata = {
   title: "소개 — Pianote",
   description:
-    "Pianote는 메트로놈, 온라인 피아노, 코드 찾기 등 피아노 연습을 돕는 무료 온라인 도구 모음입니다.",
+    "Pianote는 악보 읽기 트레이너, 메트로놈, 온라인 피아노, 코드 찾기 등 피아노 연습을 돕는 무료 온라인 도구 모음입니다.",
   alternates: { canonical: "/about" },
 };
 
 const tools = [
+  {
+    href: "/reading",
+    title: "악보 읽기 트레이너",
+    desc: "오선 위 음표를 보고 건반으로 맞히며 높은음자리표·낮은음자리표 읽기 연습",
+  },
   {
     href: "/metronome",
     title: "온라인 메트로놈",
@@ -25,11 +30,6 @@ const tools = [
     href: "/chords",
     title: "코드 찾기",
     desc: "코드를 고르면 건반에 구성음이 표시되고 소리로 확인",
-  },
-  {
-    href: "/notes",
-    title: "연습 노트",
-    desc: "곡별 어려운 구간, 템포 변화, 연습 기록과 녹음을 모아 보기 (기록은 내 브라우저에만 저장)",
   },
 ];
 

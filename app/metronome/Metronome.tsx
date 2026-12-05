@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { actions, useHydrated, useStore } from "../lib/store";
+import { useHydrated } from "../lib/useHydrated";
 import {
   beatOptions,
   clampBpm,
@@ -39,11 +39,6 @@ export default function Metronome() {
 
 function MetronomePanel() {
   const { bpm, beats, sub, volume, running, beat: current } = useMetronome();
-  const { timer } = useStore();
-  const timerRef = useRef(timer);
-  useEffect(() => {
-    timerRef.current = timer;
-  }, [timer]);
   const tapsRef = useRef<number[]>([]);
 
   // 주소에 ?bpm= 이 있으면 저장된 템포보다 우선한다 (화면에 그리기 전에 적용)
@@ -52,20 +47,10 @@ function MetronomePanel() {
     if (Number.isFinite(v)) metronome.set({ bpm: v });
   }, []);
 
-  // 페이지를 떠날 때: 연습 기록 중이면 연습 바에서 계속 울리게 두고, 아니면 멈춘다
-  useEffect(
-    () => () => {
-      if (!timerRef.current) metronome.stop();
-    },
-    [],
-  );
+  // 페이지를 떠나면 멈춘다
+  useEffect(() => () => metronome.stop(), []);
 
-  /** 템포를 바꾸면 진행 중인 연습의 템포에도 함께 기록한다 */
-  const setBpm = (n: number) => {
-    const next = clampBpm(n);
-    metronome.set({ bpm: next });
-    if (timerRef.current) actions.updateTimer({ bpm: next });
-  };
+  const setBpm = (n: number) => metronome.set({ bpm: clampBpm(n) });
 
   // 스페이스바로 시작/정지 (입력 중일 때는 제외)
   useEffect(() => {
@@ -104,11 +89,6 @@ function MetronomePanel() {
         {bpm}
       </p>
       <p className="text-center text-xs tracking-widest text-ink/40">BPM</p>
-      {timer && (
-        <p className="mt-2 text-center text-xs text-forest">
-          기록 중 · 바꾼 템포가 연습 기록에도 들어가요
-        </p>
-      )}
 
       <div className="mt-6 flex items-center gap-3">
         <button onClick={() => setBpm(bpm - 1)} aria-label="BPM 1 내리기" className={btn}>

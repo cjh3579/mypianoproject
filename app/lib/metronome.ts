@@ -4,7 +4,6 @@ import { useSyncExternalStore } from "react";
 
 /**
  * 사이트 전체가 함께 쓰는 메트로놈 하나.
- * 메트로놈 페이지와 연습 바가 같은 소리를 조작하므로, 페이지를 옮겨도 박자가 끊기지 않는다.
  */
 
 export const MIN_BPM = 30;

@@ -7,10 +7,10 @@ export const dynamic = "force-static";
 
 const pages = [
   {
-    path: "/notes",
-    title: "연습 노트",
+    path: "/reading",
+    title: "악보 읽기 트레이너",
     description:
-      "곡마다 어려운 구간, 템포 변화, 연습 기록과 녹음을 한곳에 모으는 피아노 연습 노트. 연습 시간 달력과 통계도 함께 확인하세요.",
+      "오선 위에 나오는 음표를 보고 건반을 눌러 맞히는 악보 읽기 연습. 높은음자리표·낮은음자리표, 음역 선택, 점수와 연속 정답 기록을 지원합니다.",
   },
 ];
 
@@ -53,9 +53,9 @@ export function GET() {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>Pianote — 나만의 피아노 연습 노트</title>
+    <title>Pianote — 무료 피아노 연습 도구</title>
     <link>${siteUrl}</link>
-    <description>피아노 연습 도구와 곡별 연습 노트</description>
+    <description>악보 읽기·메트로놈·온라인 피아노·코드 찾기와 피아노 연습 가이드</description>
     <language>ko</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
     <atom:link href="${siteUrl}/rss.xml" rel="self" type="application/rss+xml" />

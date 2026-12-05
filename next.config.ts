@@ -1,13 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // 곡 아카이브·연습 일지·연습 통계는 '연습 노트' 하나로 합쳤다
+  // 연습 노트(예전 곡 아카이브·연습 일지·통계 포함)는 악보 읽기 트레이너로 바뀌었다
   async redirects() {
-    return [
-      { source: "/archive", destination: "/notes", permanent: true },
-      { source: "/practice", destination: "/notes", permanent: true },
-      { source: "/stats", destination: "/notes?tab=stats", permanent: true },
-    ];
+    return ["/notes", "/notes/:path*", "/archive", "/practice", "/stats"].map((source) => ({
+      source,
+      destination: "/reading",
+      permanent: true,
+    }));
   },
 };
 

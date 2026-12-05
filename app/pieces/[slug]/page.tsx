@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import AddToNotesButton from "../../components/AddToNotesButton";
 import ArticleBody from "../../components/ArticleBody";
 import { composers, listenUrl, pieces } from "../../data/pieces";
 import { pieceGuides } from "../../data/pieceGuides";
@@ -96,7 +95,6 @@ export default async function PiecePage({ params }: PageProps<"/pieces/[slug]">)
           >
             연주 듣기 (YouTube)
           </a>
-          <AddToNotesButton piece={piece} />
           <Link
             href="/metronome"
             className="rounded-lg border border-line px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-forest hover:text-forest"
