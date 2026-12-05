@@ -2,7 +2,7 @@
 
 **음표를 읽으면, 노래가 됩니다.** 피아노 입문자가 악보 읽기를 익힐 수 있는 무료 웹 연습 도구입니다.
 
-🔗 **https://www.pianote.kr**
+🔗 **https://www.pianote.kr/**
 
 ![Pianote 첫 화면](public/readme.png)
 
@@ -90,14 +90,9 @@ app/
 └── components/   공통 컴포넌트 (헤더, 건반 등)
 ```
 
-## 직접 실행하기
+## 바로 써 보기
 
-```bash
-npm install
-npm run dev
-```
-
-브라우저에서 http://localhost:3000 을 엽니다.
+브라우저에서 https://www.pianote.kr/ 을 엽니다. 가입이나 설치 없이 바로 쓸 수 있습니다.
 
 > MIDI 연결은 Chrome이나 Edge 같은 Web MIDI를 지원하는 브라우저에서 됩니다.
 
