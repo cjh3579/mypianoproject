@@ -21,8 +21,6 @@ export type RangeOption = (typeof rangeOptions)[number]["value"];
 /** 각 음자리표의 맨 아래 줄 (온음 번호 = 옥타브 × 7 + 도레미 순서). 높은음: E4, 낮은음: G2 */
 const bottomLine: Record<Clef, number> = { treble: 4 * 7 + 2, bass: 2 * 7 + 4 };
 
-/** 화면 건반의 첫 도. 두 옥타브를 보여준다 (높은음: C4~B5, 낮은음: C2~B3) */
-export const keyboardFrom: Record<Clef, number> = { treble: 60, bass: 36 };
 
 const semitoneOfLetter = [0, 2, 4, 5, 7, 9, 11]; // C D E F G A B
 const letters = ["C", "D", "E", "F", "G", "A", "B"];
@@ -57,8 +55,17 @@ export const letterName = (note: Note) =>
 
 export const noteKey = (note: Note) => `${note.clef}:${note.pos}:${note.accidental}`;
 
-/** 같은 건반을 눌렀는지 (옥타브는 따지지 않고 음 이름으로 채점) */
-export const isCorrect = (note: Note, midi: number) => (note.midi - midi) % 12 === 0;
+/** 맞는 건반인지. 옥타브 모드가 아니면 음 이름만 같으면 정답 */
+export const isCorrect = (note: Note, midi: number, exactOctave: boolean) =>
+  exactOctave ? note.midi === midi : (note.midi - midi) % 12 === 0;
+
+/** "treble:3:#" → 음 */
+export function parseNoteKey(key: string): Note | null {
+  const [clef, pos, accidental = ""] = key.split(":");
+  if ((clef !== "treble" && clef !== "bass") || !/^-?\d+$/.test(pos)) return null;
+  if (accidental !== "" && accidental !== "#" && accidental !== "b") return null;
+  return makeNote(clef, Number(pos), accidental);
+}
 
 /** 미♯·시♯·도♭·파♭처럼 흰 건반과 겹치는 표기는 문제로 내지 않는다 */
 function allowedAccidentals(letter: number): Accidental[] {
@@ -74,7 +81,32 @@ export type QuizSettings = {
   clef: ClefOption;
   range: RangeOption;
   accidentals: boolean;
+  /** 옥타브까지 정확히 맞혀야 정답 */
+  exactOctave: boolean;
 };
+
+const rangeOf = (range: RangeOption) => rangeOptions.find((r) => r.value === range) ?? rangeOptions[0];
+
+/**
+ * 화면 건반 범위와 컴퓨터 키보드의 기준 도.
+ * 음 이름만 맞히면 두 옥타브(높은음 C4~B5, 낮은음 C2~B3)로 충분하고,
+ * 옥타브 모드에서는 나올 수 있는 음이 모두 들어가도록 넓힌다.
+ */
+export function keyboardLayout(clef: Clef, settings: QuizSettings) {
+  const keyBase = clef === "treble" ? 60 : 48;
+  if (!settings.exactOctave) {
+    const from = clef === "treble" ? 60 : 36;
+    return { from, to: from + 23, keyBase: from };
+  }
+  const { min, max } = rangeOf(settings.range);
+  const pad = settings.accidentals ? 1 : 0;
+  let from = makeNote(clef, min, "").midi - pad;
+  let to = makeNote(clef, max, "").midi + pad;
+  // 건반이 도·파에서 시작해 미·시에서 끝나게 맞춘다
+  while (from % 12 !== 0 && from % 12 !== 5) from--;
+  while (to % 12 !== 4 && to % 12 !== 11) to++;
+  return { from, to, keyBase };
+}
 
 /**
  * 한 줄에 놓을 음들을 만든다.
@@ -82,7 +114,7 @@ export type QuizSettings = {
  */
 export function makeLine(settings: QuizSettings, length: number, review: Note[]): Note[] {
   const clef: Clef = settings.clef === "both" ? pick<Clef>(["treble", "bass"]) : settings.clef;
-  const { min, max } = rangeOptions.find((r) => r.value === settings.range) ?? rangeOptions[0];
+  const { min, max } = rangeOf(settings.range);
 
   const randomNote = (): Note => {
     const pos = min + Math.floor(Math.random() * (max - min + 1));
@@ -112,11 +144,28 @@ export function makeLine(settings: QuizSettings, length: number, review: Note[])
 const STORAGE_KEY = "pianote:reading:v1";
 
 export type BestRecord = { score: number; accuracy: number };
-type Saved = { settings: QuizSettings; noteNames: boolean; best: Record<string, BestRecord> };
+/** 1분 도전 한 번의 결과 */
+export type Run = { at: number; key: string; score: number; accuracy: number };
+export type Saved = {
+  settings: QuizSettings;
+  noteNames: boolean;
+  best: Record<string, BestRecord>;
+  history: Run[];
+  /** 음별 '약한 정도': 틀리면 +1, 한 번에 맞히면 -1 */
+  weak: Record<string, number>;
+};
 
-export const defaultSettings: QuizSettings = { clef: "treble", range: "staff", accidentals: false };
+export const HISTORY_LIMIT = 300;
 
-export const recordKey = (s: QuizSettings) => `${s.clef}-${s.range}-${s.accidentals ? "acc" : "nat"}`;
+export const defaultSettings: QuizSettings = {
+  clef: "treble",
+  range: "staff",
+  accidentals: false,
+  exactOctave: false,
+};
+
+export const recordKey = (s: QuizSettings) =>
+  `${s.clef}-${s.range}-${s.accidentals ? "acc" : "nat"}${s.exactOctave ? "-oct" : ""}`;
 
 export function loadSaved(): Saved {
   try {
@@ -127,12 +176,14 @@ export function loadSaved(): Saved {
         settings: { ...defaultSettings, ...parsed.settings },
         noteNames: parsed.noteNames ?? false,
         best: parsed.best ?? {},
+        history: Array.isArray(parsed.history) ? parsed.history : [],
+        weak: parsed.weak ?? {},
       };
     }
   } catch {
     // 저장된 값을 읽을 수 없으면 기본값으로 시작한다
   }
-  return { settings: defaultSettings, noteNames: false, best: {} };
+  return { settings: defaultSettings, noteNames: false, best: {}, history: [], weak: {} };
 }
 
 export function save(data: Saved) {

@@ -1,17 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useReducer, useRef } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import PianoKeyboard from "../components/PianoKeyboard";
 import { keyHints, keyMap } from "../lib/keyboardMap";
+import { useMidi } from "../lib/midi";
 import { isBlack, playNote } from "../lib/pianoAudio";
 import {
   clefOptions,
+  HISTORY_LIMIT,
   isCorrect,
-  keyboardFrom,
+  keyboardLayout,
   letterName,
   loadSaved,
   makeLine,
   noteKey,
+  parseNoteKey,
   rangeOptions,
   recordKey,
   save,
@@ -20,8 +23,10 @@ import {
   type Clef,
   type Note,
   type QuizSettings,
+  type Saved,
 } from "../lib/sightReading";
 import { useHydrated } from "../lib/useHydrated";
+import History from "./History";
 import Staff from "./Staff";
 
 const LINE_LENGTH = 4;
@@ -32,10 +37,7 @@ const solfegeOfPitch = ["도", "", "레", "", "미", "파", "", "솔", "", "라"
 type Mode = "challenge" | "free";
 type Phase = "idle" | "playing" | "result";
 
-type State = {
-  settings: QuizSettings;
-  noteNames: boolean;
-  best: Record<string, BestRecord>;
+type State = Saved & {
   mode: Mode;
   phase: Phase;
   line: Note[];
@@ -65,7 +67,8 @@ type Action =
   | { type: "press"; midi: number; now: number }
   | { type: "tick"; now: number }
   | { type: "finish"; now: number }
-  | { type: "reset" };
+  | { type: "reset" }
+  | { type: "clearRecords" };
 
 function init(): State {
   const saved = loadSaved();
@@ -103,10 +106,33 @@ function toIdle(s: State, settings = s.settings): State {
   };
 }
 
+/** 자주 틀리는 음 (약한 정도 2 이상), 많이 틀린 순 */
+function weakNotes(weak: Record<string, number>) {
+  return Object.entries(weak)
+    .filter(([, n]) => n >= 2)
+    .sort((a, b) => b[1] - a[1])
+    .flatMap(([key, count]) => {
+      const note = parseNoteKey(key);
+      return note ? [{ note, count }] : [];
+    });
+}
+
+function addWeak(weak: Record<string, number>, key: string, delta: number) {
+  const next = { ...weak };
+  const value = (next[key] ?? 0) + delta;
+  if (value > 0) next[key] = Math.min(value, 9);
+  else delete next[key];
+  return next;
+}
+
 function finish(s: State, now: number): State {
   const result = { ...s, phase: "result" as const, now, newBest: false };
-  if (s.mode !== "challenge" || s.correct === 0) return result;
+  if (s.mode !== "challenge" || s.correct + s.wrong === 0) return result;
   const key = recordKey(s.settings);
+  result.history = [...s.history, { at: now, key, score: s.correct, accuracy: accuracyOf(s) }].slice(
+    -HISTORY_LIMIT,
+  );
+  if (s.correct === 0) return result;
   const prev = s.best[key];
   if (prev && prev.score >= s.correct) return result;
   return {
@@ -126,9 +152,25 @@ function reducer(s: State, a: Action): State {
       return { ...s, noteNames: !s.noteNames };
     case "reset":
       return toIdle(s);
-    case "start":
+    case "clearRecords":
+      return { ...toIdle(s), best: {}, history: [], weak: {} };
+    case "start": {
+      // 자주 틀리는 음을 처음부터 섞어 낸다
+      const { min, max } = rangeOptions.find((r) => r.value === s.settings.range) ?? rangeOptions[0];
+      const review = weakNotes(s.weak)
+        .map((w) => w.note)
+        .filter(
+          (n) =>
+            (s.settings.clef === "both" || n.clef === s.settings.clef) &&
+            n.pos >= min &&
+            n.pos <= max &&
+            (s.settings.accidentals || n.accidental === ""),
+        )
+        .slice(0, 4);
       return {
         ...toIdle(s),
+        line: makeLine(s.settings, LINE_LENGTH, review),
+        review,
         phase: "playing",
         correct: 0,
         wrong: 0,
@@ -141,6 +183,7 @@ function reducer(s: State, a: Action): State {
         now: a.now,
         newBest: false,
       };
+    }
     case "tick":
       if (s.phase !== "playing") return s;
       if (s.mode === "challenge" && a.now - s.startedAt >= CHALLENGE_MS) return finish(s, a.now);
@@ -151,7 +194,7 @@ function reducer(s: State, a: Action): State {
       if (s.phase !== "playing") return s;
       const note = s.line[s.index];
 
-      if (!isCorrect(note, a.midi)) {
+      if (!isCorrect(note, a.midi, s.settings.exactOctave)) {
         if (s.missed) return s;
         const key = noteKey(note);
         const inReview = s.review.some((n) => noteKey(n) === key);
@@ -162,6 +205,7 @@ function reducer(s: State, a: Action): State {
           streak: 0,
           review: inReview ? s.review : [...s.review, note].slice(-REVIEW_LIMIT),
           misses: { ...s.misses, [key]: { note, count: (s.misses[key]?.count ?? 0) + 1 } },
+          weak: addWeak(s.weak, key, 1),
         };
       }
 
@@ -176,6 +220,7 @@ function reducer(s: State, a: Action): State {
         missed: false,
         questionAt: a.now,
         now: a.now,
+        weak: first ? addWeak(s.weak, noteKey(note), -1) : s.weak,
       };
       if (s.index + 1 < s.line.length) return { ...next, index: s.index + 1 };
 
@@ -213,14 +258,19 @@ function Trainer() {
   const [s, dispatch] = useReducer(reducer, undefined, init);
   const { settings, phase } = s;
   const clef: Clef = s.line[0]?.clef ?? (settings.clef === "bass" ? "bass" : "treble");
-  const from = keyboardFrom[clef];
-  const to = from + 23;
+  const layout = keyboardLayout(clef, settings);
+  const { from, to } = layout;
+  // 옥타브 모드에서는 Z·X로 컴퓨터 키보드의 음역을 한 옥타브씩 옮긴다
+  const [shift, setShift] = useState(0);
+  const keyShift = settings.exactOctave ? shift : 0;
+  const keyBase = layout.keyBase + keyShift * 12;
   const current = s.line[s.index];
+  const [held, setHeld] = useState<ReadonlySet<number>>(new Set());
 
   // 설정·기록 저장
   useEffect(() => {
-    save({ settings: s.settings, noteNames: s.noteNames, best: s.best });
-  }, [s.settings, s.noteNames, s.best]);
+    save({ settings: s.settings, noteNames: s.noteNames, best: s.best, history: s.history, weak: s.weak });
+  }, [s.settings, s.noteNames, s.best, s.history, s.weak]);
 
   // 남은 시간·경과 시간 갱신
   useEffect(() => {
@@ -229,22 +279,38 @@ function Trainer() {
     return () => window.clearInterval(id);
   }, [phase]);
 
-  // 소리: 누른 건반을 울리고, 뗄 때 멈춘다
-  const releasers = useRef(new Map<string, () => void>());
-  const press = (id: string, midi: number) => {
-    releasers.current.get(id)?.();
-    releasers.current.set(id, playNote(midi));
+  const hold = (midi: number, on: boolean) =>
+    setHeld((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(midi);
+      else next.delete(midi);
+      return next;
+    });
+
+  // 소리: 누른 건반을 울리고, 뗄 때 멈춘다 (전자피아노는 제 소리가 나므로 울리지 않는다)
+  const releasers = useRef(new Map<string, { midi: number; stop: () => void }>());
+  const press = (id: string, midi: number, sound = true) => {
+    releasers.current.get(id)?.stop();
+    releasers.current.set(id, { midi, stop: sound ? playNote(midi) : () => {} });
+    hold(midi, true);
     dispatch({ type: "press", midi, now: Date.now() });
   };
   const release = (id: string) => {
-    releasers.current.get(id)?.();
+    const r = releasers.current.get(id);
+    if (!r) return;
+    r.stop();
     releasers.current.delete(id);
+    hold(r.midi, false);
   };
-  const pressRef = useRef(press);
-  const fromRef = useRef(from);
+
+  const midi = useMidi({
+    onNoteOn: (note) => press(`midi:${note}`, note, false),
+    onNoteOff: (note) => release(`midi:${note}`),
+  });
+
+  const latest = useRef({ press, release, keyBase, exact: settings.exactOctave });
   useEffect(() => {
-    pressRef.current = press;
-    fromRef.current = from;
+    latest.current = { press, release, keyBase, exact: settings.exactOctave };
   });
 
   // 컴퓨터 키보드 입력
@@ -253,18 +319,20 @@ function Trainer() {
     const down = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       if ((e.target as HTMLElement).closest("input, select, textarea")) return;
+      if (latest.current.exact && (e.code === "KeyZ" || e.code === "KeyX")) {
+        setShift((v) => Math.max(-1, Math.min(1, v + (e.code === "KeyZ" ? -1 : 1))));
+        return;
+      }
       const offset = keyMap[e.code];
       if (offset === undefined) return;
       e.preventDefault();
-      pressRef.current(e.code, fromRef.current + offset);
+      latest.current.press(e.code, latest.current.keyBase + offset);
     };
-    const up = (e: KeyboardEvent) => {
-      map.get(e.code)?.();
-      map.delete(e.code);
-    };
+    const up = (e: KeyboardEvent) => latest.current.release(e.code);
     const allOff = () => {
-      map.forEach((r) => r());
+      map.forEach((r) => r.stop());
       map.clear();
+      setHeld(new Set());
     };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
@@ -278,174 +346,254 @@ function Trainer() {
   }, []);
 
   const hints = useMemo(() => {
-    const map = keyHints(from);
+    const map = new Map<number, string>();
+    for (const [m, label] of keyHints(keyBase)) if (m >= from && m <= to) map.set(m, label);
     if (s.noteNames) {
       for (let m = from; m <= to; m++) if (!isBlack(m)) map.set(m, solfegeOfPitch[m % 12]);
     }
     return map;
-  }, [from, to, s.noteNames]);
+  }, [keyBase, from, to, s.noteNames]);
 
   // 틀렸을 때 정답 건반을 금색으로 보여준다
   const answerKeys = useMemo(() => {
     const set = new Set<number>();
     if (phase === "playing" && s.missed && current) {
-      for (let m = from; m <= to; m++) if (isCorrect(current, m)) set.add(m);
+      for (let m = from; m <= to; m++) if (isCorrect(current, m, settings.exactOctave)) set.add(m);
     }
     return set;
-  }, [phase, s.missed, current, from, to]);
+  }, [phase, s.missed, current, from, to, settings.exactOctave]);
 
   const best = s.best[recordKey(settings)];
   const elapsed = s.now - s.startedAt;
+  const whiteCount = Array.from({ length: to - from + 1 }, (_, i) => from + i).filter((m) => !isBlack(m)).length;
+  const weak = useMemo(() => weakNotes(s.weak), [s.weak]);
 
   return (
-    <div className="rounded-2xl border border-line bg-white p-4 md:p-6">
-      {/* 설정 */}
-      <div className="grid gap-4 border-b border-line pb-5 md:grid-cols-2">
-        <Field label="음자리표">
-          {clefOptions.map((o) => (
+    <div className="space-y-6">
+      <div className="rounded-2xl border border-line bg-white p-4 md:p-6">
+        {/* 설정 */}
+        <div className="grid gap-4 border-b border-line pb-5 md:grid-cols-2">
+          <Field label="음자리표">
+            {clefOptions.map((o) => (
+              <button
+                key={o.value}
+                onClick={() => dispatch({ type: "settings", patch: { clef: o.value } })}
+                aria-pressed={settings.clef === o.value}
+                className={segment(settings.clef === o.value)}
+              >
+                {o.label}
+              </button>
+            ))}
+          </Field>
+          <Field label="음역">
+            {rangeOptions.map((o) => (
+              <button
+                key={o.value}
+                onClick={() => dispatch({ type: "settings", patch: { range: o.value } })}
+                aria-pressed={settings.range === o.value}
+                className={segment(settings.range === o.value)}
+              >
+                {o.label}
+              </button>
+            ))}
+          </Field>
+          <Field label="연습 방식">
             <button
-              key={o.value}
-              onClick={() => dispatch({ type: "settings", patch: { clef: o.value } })}
-              aria-pressed={settings.clef === o.value}
-              className={segment(settings.clef === o.value)}
+              onClick={() => dispatch({ type: "mode", mode: "challenge" })}
+              aria-pressed={s.mode === "challenge"}
+              className={segment(s.mode === "challenge")}
             >
-              {o.label}
+              1분 도전
             </button>
-          ))}
-        </Field>
-        <Field label="음역">
-          {rangeOptions.map((o) => (
             <button
-              key={o.value}
-              onClick={() => dispatch({ type: "settings", patch: { range: o.value } })}
-              aria-pressed={settings.range === o.value}
-              className={segment(settings.range === o.value)}
+              onClick={() => dispatch({ type: "mode", mode: "free" })}
+              aria-pressed={s.mode === "free"}
+              className={segment(s.mode === "free")}
             >
-              {o.label}
+              자유 연습
             </button>
-          ))}
-        </Field>
-        <Field label="연습 방식">
-          <button
-            onClick={() => dispatch({ type: "mode", mode: "challenge" })}
-            aria-pressed={s.mode === "challenge"}
-            className={segment(s.mode === "challenge")}
-          >
-            1분 도전
-          </button>
-          <button
-            onClick={() => dispatch({ type: "mode", mode: "free" })}
-            aria-pressed={s.mode === "free"}
-            className={segment(s.mode === "free")}
-          >
-            자유 연습
-          </button>
-        </Field>
-        <Field label="옵션">
-          <button
-            onClick={() => dispatch({ type: "settings", patch: { accidentals: !settings.accidentals } })}
-            aria-pressed={settings.accidentals}
-            className={segment(settings.accidentals)}
-          >
-            ♯ ♭ 포함
-          </button>
-          <button
-            onClick={() => dispatch({ type: "noteNames" })}
-            aria-pressed={s.noteNames}
-            className={segment(s.noteNames)}
-          >
-            건반에 계이름
-          </button>
-        </Field>
-      </div>
+          </Field>
+          <Field label="옵션">
+            <button
+              onClick={() => dispatch({ type: "settings", patch: { accidentals: !settings.accidentals } })}
+              aria-pressed={settings.accidentals}
+              className={segment(settings.accidentals)}
+            >
+              ♯ ♭ 포함
+            </button>
+            <button
+              onClick={() => {
+                setShift(0);
+                dispatch({ type: "settings", patch: { exactOctave: !settings.exactOctave } });
+              }}
+              aria-pressed={settings.exactOctave}
+              className={segment(settings.exactOctave)}
+            >
+              옥타브까지
+            </button>
+            <button
+              onClick={() => dispatch({ type: "noteNames" })}
+              aria-pressed={s.noteNames}
+              className={segment(s.noteNames)}
+            >
+              건반에 계이름
+            </button>
+          </Field>
+        </div>
 
-      {/* 현황 */}
-      <div className="mt-5 grid grid-cols-4 gap-2 text-center">
-        <Stat
-          label={s.mode === "challenge" ? "남은 시간" : "연습 시간"}
-          value={
-            phase !== "playing"
-              ? s.mode === "challenge"
-                ? "1:00"
-                : "0:00"
-              : s.mode === "challenge"
-                ? clock(CHALLENGE_MS - elapsed + 999)
-                : clock(elapsed)
-          }
-          warn={phase === "playing" && s.mode === "challenge" && CHALLENGE_MS - elapsed < 10_000}
-        />
-        <Stat label="정답" value={String(s.correct)} />
-        <Stat label="정확도" value={s.correct + s.wrong ? `${accuracyOf(s)}%` : "-"} />
-        <Stat label="연속" value={String(s.streak)} />
-      </div>
+        {/* 전자피아노 */}
+        <MidiBar status={midi.status} devices={midi.devices} exact={settings.exactOctave} onConnect={midi.connect} />
 
-      {/* 오선 */}
-      <div className="relative mt-5 rounded-xl border border-line px-2 py-3 md:px-6">
-        {phase === "result" ? (
-          <Result
-            state={s}
-            best={best}
-            onRestart={() => dispatch({ type: "start", now: Date.now() })}
-            onBack={() => dispatch({ type: "reset" })}
+        {/* 현황 */}
+        <div className="mt-5 grid grid-cols-4 gap-2 text-center">
+          <Stat
+            label={s.mode === "challenge" ? "남은 시간" : "연습 시간"}
+            value={
+              phase !== "playing"
+                ? s.mode === "challenge"
+                  ? "1:00"
+                  : "0:00"
+                : s.mode === "challenge"
+                  ? clock(CHALLENGE_MS - elapsed + 999)
+                  : clock(elapsed)
+            }
+            warn={phase === "playing" && s.mode === "challenge" && CHALLENGE_MS - elapsed < 10_000}
           />
-        ) : (
-          <>
-            <div className={phase === "idle" ? "opacity-30" : ""}>
-              <Staff clef={clef} notes={s.line} current={s.index} missed={phase === "playing" && s.missed} />
-            </div>
-            {phase === "idle" && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-                <button
-                  onClick={() => dispatch({ type: "start", now: Date.now() })}
-                  className="rounded-lg bg-forest px-8 py-3 font-semibold text-white transition-colors hover:bg-forest-light"
-                >
-                  ▶ {s.mode === "challenge" ? "1분 도전 시작" : "연습 시작"}
-                </button>
-                {s.mode === "challenge" && (
-                  <p className="text-sm text-ink/60">
-                    {best ? `이 설정 최고 기록: ${best.score}개 (정확도 ${best.accuracy}%)` : "이 설정의 첫 기록에 도전해 보세요"}
-                  </p>
-                )}
-              </div>
-            )}
-          </>
-        )}
-      </div>
+          <Stat label="정답" value={String(s.correct)} />
+          <Stat label="정확도" value={s.correct + s.wrong ? `${accuracyOf(s)}%` : "-"} />
+          <Stat label="연속" value={String(s.streak)} />
+        </div>
 
-      {/* 안내 */}
-      <div className="mt-4 flex min-h-10 flex-wrap items-center justify-between gap-3">
-        <p className="text-sm" aria-live="polite">
-          {phase === "playing" && s.missed && current ? (
-            <span className="font-semibold text-red-700">
-              정답은 {solfegeName(current)} ({letterName(current)}) — 금색 건반을 눌러 넘어가세요
-            </span>
-          ) : phase === "playing" ? (
-            <span className="text-ink/60">진하게 표시된 음표의 건반을 누르세요. 옥타브는 상관없어요.</span>
+        {/* 오선 */}
+        <div className="relative mt-5 rounded-xl border border-line px-2 py-3 md:px-6">
+          {phase === "result" ? (
+            <Result
+              state={s}
+              best={best}
+              onRestart={() => dispatch({ type: "start", now: Date.now() })}
+              onBack={() => dispatch({ type: "reset" })}
+            />
           ) : (
-            <span className="text-ink/60">화면 건반을 누르거나 컴퓨터 키보드(A S D F …)로 답하세요.</span>
+            <>
+              <div className={phase === "idle" ? "opacity-30" : ""}>
+                <Staff clef={clef} notes={s.line} current={s.index} missed={phase === "playing" && s.missed} />
+              </div>
+              {phase === "idle" && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+                  <button
+                    onClick={() => dispatch({ type: "start", now: Date.now() })}
+                    className="rounded-lg bg-forest px-8 py-3 font-semibold text-white transition-colors hover:bg-forest-light"
+                  >
+                    ▶ {s.mode === "challenge" ? "1분 도전 시작" : "연습 시작"}
+                  </button>
+                  {s.mode === "challenge" && (
+                    <p className="text-sm text-ink/60">
+                      {best
+                        ? `이 설정 최고 기록: ${best.score}개 (정확도 ${best.accuracy}%)`
+                        : "이 설정의 첫 기록에 도전해 보세요"}
+                    </p>
+                  )}
+                </div>
+              )}
+            </>
           )}
-        </p>
-        {phase === "playing" && (
-          <button
-            onClick={() => dispatch({ type: "finish", now: Date.now() })}
-            className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink/70 transition-colors hover:border-ink/30 hover:text-ink"
-          >
-            그만하기
-          </button>
-        )}
+        </div>
+
+        {/* 안내 */}
+        <div className="mt-4 flex min-h-10 flex-wrap items-center justify-between gap-3">
+          <p className="text-sm" aria-live="polite">
+            {phase === "playing" && s.missed && current ? (
+              <span className="font-semibold text-red-700">
+                정답은 {solfegeName(current)} ({letterName(current)}) — 금색 건반을 눌러 넘어가세요
+              </span>
+            ) : phase === "playing" ? (
+              <span className="text-ink/60">
+                진하게 표시된 음표의 건반을 누르세요.{" "}
+                {settings.exactOctave ? "옥타브까지 맞아야 정답이에요." : "옥타브는 상관없어요."}
+              </span>
+            ) : (
+              <span className="text-ink/60">
+                화면 건반, 컴퓨터 키보드(A S D F …) 또는 전자피아노로 답하세요.
+                {settings.exactOctave && " Z·X 키로 컴퓨터 키보드 음역을 옮길 수 있어요."}
+              </span>
+            )}
+          </p>
+          {phase === "playing" && (
+            <button
+              onClick={() => dispatch({ type: "finish", now: Date.now() })}
+              className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink/70 transition-colors hover:border-ink/30 hover:text-ink"
+            >
+              그만하기
+            </button>
+          )}
+        </div>
+
+        {/* 건반: 옥타브 모드에서 건반이 많아지면 가로로 밀어 볼 수 있게 한다 */}
+        <div className="mt-3 overflow-x-auto">
+          <div style={{ minWidth: `${whiteCount * 30}px` }}>
+            <PianoKeyboard
+              from={from}
+              to={to}
+              active={held}
+              highlighted={answerKeys}
+              hints={hints}
+              onNoteDown={(m) => press(`pointer:${m}`, m)}
+              onNoteUp={(m) => release(`pointer:${m}`)}
+            />
+          </div>
+        </div>
       </div>
 
-      {/* 건반 */}
-      <div className="mt-3">
-        <PianoKeyboard
-          from={from}
-          to={to}
-          highlighted={answerKeys}
-          hints={hints}
-          onNoteDown={(midi) => press(`pointer:${midi}`, midi)}
-          onNoteUp={(midi) => release(`pointer:${midi}`)}
-        />
-      </div>
+      <History
+        history={s.history}
+        settings={settings}
+        weak={weak}
+        onClear={() => {
+          if (window.confirm("1분 도전 기록과 자주 틀리는 음 기록을 모두 지울까요?")) {
+            dispatch({ type: "clearRecords" });
+          }
+        }}
+      />
+    </div>
+  );
+}
+
+function MidiBar({
+  status,
+  devices,
+  exact,
+  onConnect,
+}: {
+  status: ReturnType<typeof useMidi>["status"];
+  devices: string[];
+  exact: boolean;
+  onConnect: () => void;
+}) {
+  const message =
+    status === "ready"
+      ? devices.length
+        ? `🎹 ${devices.join(", ")} 연결됨${exact ? "" : " · '옥타브까지'를 켜면 실제 악보처럼 연습할 수 있어요"}`
+        : "전자피아노를 USB로 연결하면 바로 인식돼요"
+      : status === "unsupported"
+        ? "이 브라우저는 전자피아노 연결(Web MIDI)을 지원하지 않아요. Chrome이나 Edge에서 열어 주세요."
+        : status === "denied"
+          ? "MIDI 사용 권한이 거부됐어요. 주소창 왼쪽의 사이트 설정에서 허용해 주세요."
+          : "전자피아노를 USB로 연결해 실제 건반으로 답할 수 있어요.";
+
+  return (
+    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-mist px-4 py-3">
+      <p className={`text-sm ${status === "ready" && devices.length ? "font-semibold text-forest" : "text-ink/60"}`}>
+        {message}
+      </p>
+      {(status === "idle" || status === "denied") && (
+        <button
+          onClick={onConnect}
+          className="rounded-lg border border-line bg-white px-4 py-2 text-sm font-semibold text-forest transition-colors hover:border-forest/40"
+        >
+          전자피아노 연결
+        </button>
+      )}
+      {status === "connecting" && <span className="text-sm text-ink/50">연결 중…</span>}
     </div>
   );
 }
