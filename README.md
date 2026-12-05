@@ -1,36 +1,107 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🎹 Pianote
 
-## Getting Started
+**음표를 읽으면, 노래가 됩니다.** 피아노 입문자가 악보 읽기를 익힐 수 있는 무료 웹 연습 도구입니다.
 
-First, run the development server:
+🔗 **https://www.pianote.kr**
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+![Pianote 첫 화면](public/readme.png)
+
+---
+
+## 왜 만들었나요?
+
+피아노를 혼자 시작한 사람은 대부분 **악보를 읽지 못해서** 막힙니다. 영상을 보고 손 위치를 외우면 곡 하나는 칠 수 있습니다. 하지만 새 곡을 칠 때마다 처음부터 다시 외워야 합니다.
+
+Pianote는 악보를 빨리 읽는 능력을 게임처럼 기르게 해 줍니다. 가입이나 설치 없이 브라우저에서 바로 쓸 수 있습니다.
+
+## 주요 기능
+
+### 🎼 악보 읽기 트레이너 (`/reading`)
+오선에 나온 음표를 보고 건반을 누르는 훈련입니다.
+
+- **명곡 모드**: 음표를 맞혀 나가면 명곡의 멜로디가 완성됩니다.
+  - 한 소절을 다 맞히면 내가 읽은 소절이 실제 리듬으로 재생됩니다.
+  - 곡을 끝내면 전체 멜로디를 들을 수 있습니다.
+  - 수록곡 8곡: 작은 별, 환희의 송가, 생일 축하 노래, 징글벨, 미뉴에트 G장조, 캐논, 엘리제를 위하여, 터키 행진곡
+- **1분 도전**: 60초 동안 몇 개를 맞히는지 잽니다.
+  - 결과로 정답 수, 정확도, 평균 반응 시간, 최고 연속 정답을 보여 줍니다.
+  - 최근 기록은 그래프로 보여 주고, 표로도 볼 수 있습니다.
+- **자유 연습**: 시간 제한 없이 연습합니다.
+- **설정**
+  - 음자리표: 높은음 / 낮은음 / 둘 다
+  - 음역: 오선 안 / 덧줄 1개 / 덧줄 2개
+  - 임시표(♯·♭) 포함 여부
+  - 옥타브까지 정확히 맞히는 모드
+- **약한 음 복습**: 자주 틀리는 음을 기억해 두었다가 다음 문제에 다시 섞어 냅니다.
+- **세 가지 입력 방식**: 화면 건반, 컴퓨터 키보드, **실제 디지털 피아노(Web MIDI)**를 모두 지원합니다.
+
+### 🎹 온라인 피아노 (`/piano`)
+- 마우스, 터치, 컴퓨터 키보드로 연주할 수 있습니다.
+- 한 화면에 3옥타브가 보이고, ◀ ▶ 버튼이나 Z/X 키로 옥타브를 옮깁니다.
+- 세 음 이상을 함께 누르면 **코드 이름**을 알려 줍니다. 전위와 다른 이름까지 표시합니다.
+- 두 음을 누르면 음정을 알려 줍니다.
+
+### 🎵 코드 찾기 (`/chords`)
+- 코드를 고르면 건반에 구성음이 표시되고 소리를 들을 수 있습니다.
+- 전위, 운지법, 대표 코드 진행을 함께 보여 줍니다. 대표 진행의 예: I–V–vi–IV, ii–V–I, 12마디 블루스
+- 메이저·마이너 코드 구성음을 한눈에 보는 표가 있습니다.
+
+### ⏱️ 메트로놈 (`/metronome`)
+- 30–240 BPM 범위에서 쓸 수 있고, 빠르기말(Andante, Allegro 등)을 함께 표시합니다.
+- 박자(2·3·4·6)와 세분(4분·8분·셋잇단·16분)을 고를 수 있습니다.
+- 탭 템포, 스페이스바로 시작/정지, 음량 조절을 지원합니다.
+
+### 📖 읽을거리
+- **연습 가이드** (`/guide`): 4편
+  - 악보 빨리 읽는 법
+  - 메트로놈으로 템포 올리는 법
+  - 피아노 코드 기초
+  - 하루 30분 연습 루틴
+- **명곡 해설** (`/pieces/[slug]`)
+  - 클래식, 재즈, 뉴에이지, 애니 OST, K-POP, J-POP 등 장르별 인기곡 20곡을 소개합니다.
+  - 그중 18곡은 해설이 있습니다.
+
+## 기술 스택
+
+| 구분 | 사용 기술 |
+|---|---|
+| 프레임워크 | Next.js 16 (App Router), React 19, TypeScript |
+| 스타일 | Tailwind CSS v4 |
+| 소리 | Web Audio API: 피아노 음과 메트로놈 클릭을 직접 합성 |
+| 악보 | SVG: 오선, 음자리표, 음표, 덧줄을 직접 그림 |
+| 실제 피아노 연결 | Web MIDI API |
+| 저장 | localStorage: 설정과 기록을 브라우저에만 저장 |
+| 배포 | Vercel |
+
+**서버와 데이터베이스가 없습니다.** 가입 없이 바로 쓰고 개인정보를 모으지 않도록 일부러 이렇게 설계했습니다. 연습 기록은 사용자의 브라우저에만 저장됩니다.
+
+## 폴더 구조
+
+```
+app/
+├── reading/      악보 읽기 트레이너 (오선 그리기, 기록 그래프)
+├── piano/        온라인 피아노
+├── chords/       코드 찾기
+├── metronome/    메트로놈
+├── guide/        연습 가이드
+├── pieces/       명곡 해설
+├── data/         곡·가이드·명곡 모드 멜로디 데이터
+├── lib/          소리 합성, MIDI, 문제 생성, 코드 계산 등
+└── components/   공통 컴포넌트 (헤더, 건반 등)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 직접 실행하기
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm install
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+브라우저에서 http://localhost:3000 을 엽니다.
 
-## Learn More
+> MIDI 연결은 Chrome이나 Edge 같은 Web MIDI를 지원하는 브라우저에서 됩니다.
 
-To learn more about Next.js, take a look at the following resources:
+## 앞으로 할 일
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- 명곡 모드에 낮은음자리표(왼손)와 양손 악보 추가
+- 로그인을 붙여 기기 간 기록 동기화와 1분 도전 랭킹 제공
