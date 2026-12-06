@@ -52,7 +52,6 @@ export default function SiteFooter() {
                 {operator.email}
               </a>
             </p>
-            <p>2026 웹페이지 만들기 수업</p>
             <p className="text-ink/40">© 2026 Pianote. All rights reserved.</p>
           </div>
 
